@@ -2,6 +2,8 @@
 
 What did your Solana trading really make, and why? Sign in with your wallet, and Rachma reads your history, prices every swap and transfer in US dollars at the moment it happened, and shows your realized profit and loss for the year, token by token. A home-screen widget and move alerts show what your holdings are doing now. A trade journal asks why you bought, and AI notes, written by a model reached through [Rachma's verified inference marketplace](https://github.com/thisisbigmike/rachma), tell you which habits make or lose you money.
 
+**Download the APK:** [Rachma 1.0.0](https://github.com/thisisbigmike/rachma-mobile/releases/tag/v1.0.0). Sign in with any Mobile Wallet Adapter wallet; it's one signature and moves no funds.
+
 The design follows Rachma's Crimson Depth design system: obsidian and pearl, with sand for gains and crimson for losses, in solid blocks and filled pills.
 
 An Android app for the Solana Seeker, built with Expo and React Native from `npx solana-mobile@latest create` (template `expo-kit-minimal`), with a small API in [`server/`](server).
