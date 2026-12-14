@@ -157,5 +157,23 @@ export async function liveTokens(mints: string[]): Promise<LiveToken[]> {
       })
     }
   }
+  // The on-chain API has no price for some quote tokens (USDC among them): ask
+  // the coins API for those.
+  const unpriced = out.filter((t) => t.priceUsd === null)
+  for (let i = 0; i < unpriced.length; i += 50) {
+    const batch = unpriced.slice(i, i + 50)
+    const prices = (await cg('/simple/token_price/solana', {
+      contract_addresses: batch.map((t) => t.mint).join(','),
+      vs_currencies: 'usd',
+      include_24hr_change: 'true',
+    }).catch(() => ({}))) as Record<string, { usd?: number; usd_24h_change?: number }>
+    for (const t of batch) {
+      const p = prices[t.mint] ?? prices[t.mint.toLowerCase()]
+      if (p?.usd !== undefined) {
+        t.priceUsd = p.usd
+        t.change24h ??= num(p.usd_24h_change)
+      }
+    }
+  }
   return out
 }

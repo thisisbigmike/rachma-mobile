@@ -142,12 +142,13 @@ function HoldingRow({ row }: { row: LiveRow }) {
 }
 
 function AlertsCard() {
-  const [settings, setSettings] = useState<WatchSettings | null>(null)
+  // Starts from the defaults and never renders empty: a card that mounts late
+  // lands under the next card while its entrance animation is still running.
+  const [settings, setSettings] = useState<WatchSettings>({ alerts: false, thresholdPct: 10 })
   const [denied, setDenied] = useState(false)
   useEffect(() => {
     void loadSettings().then(setSettings)
   }, [])
-  if (!settings) return null
 
   async function save(next: WatchSettings) {
     const ok = await setAlerts(next)
