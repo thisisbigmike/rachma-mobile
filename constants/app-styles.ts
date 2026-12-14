@@ -22,6 +22,10 @@ export const colors = {
   onBrand: '#f2f1ed',
 }
 
+// The floating tab bar's height, and the room screens leave under their content for it.
+export const TAB_BAR_HEIGHT = 68
+export const TAB_BAR_SPACE = 120
+
 // Crimson Depth radii: inputs and buttons, cards, panels.
 export const radius = { control: 8, card: 16, panel: 24, pill: 999 }
 

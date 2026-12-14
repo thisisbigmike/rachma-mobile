@@ -9,13 +9,15 @@ export type WidgetSnapshot = {
   // The holdings' change in USD over the last 24 hours.
   change24h: number
   unrealized: number | null
+  // This calendar year's realized profit and loss, when the history is loaded.
+  realized: number | null
   movers: { symbol: string; change24h: number }[]
   updatedAt: number
 }
 
 const KEY = 'widget.snapshot'
 
-export function snapshotOf(summary: LiveSummary): WidgetSnapshot {
+export function snapshotOf(summary: LiveSummary, realized: number | null = null): WidgetSnapshot {
   const change24h = summary.rows.reduce((sum, r) => {
     if (r.valueUsd === null || r.change24h === null) return sum
     return sum + r.valueUsd - r.valueUsd / (1 + r.change24h / 100)
@@ -29,6 +31,7 @@ export function snapshotOf(summary: LiveSummary): WidgetSnapshot {
     value: summary.value,
     change24h,
     unrealized: summary.covered ? summary.unrealized : null,
+    realized,
     movers,
     updatedAt: Date.now(),
   }

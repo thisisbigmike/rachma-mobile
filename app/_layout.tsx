@@ -6,7 +6,6 @@ import { useEffect } from 'react'
 import 'react-native-reanimated'
 import { AppProviders } from '@/components/app-providers'
 import { colors, fonts } from '@/constants/app-styles'
-import { BRAND } from '@/constants/brand'
 
 // Keep the splash screen up until the fonts are ready, so text never jumps.
 SplashScreen.preventAutoHideAsync().catch(() => undefined)
@@ -37,11 +36,13 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" options={{ animation: 'fade', headerShown: false }} />
-        <Stack.Screen
-          name="report"
-          options={{ animation: 'fade_from_bottom', headerBackVisible: false, title: BRAND.name }}
-        />
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade', headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ animation: 'fade', headerShown: false }} />
+        <Stack.Screen name="receive" options={{ title: 'Receive' }} />
+        <Stack.Screen name="alerts" options={{ title: 'Price alerts' }} />
         <Stack.Screen name="activity" options={{ title: 'Transactions' }} />
+        <Stack.Screen name="charge" options={{ title: 'Charge' }} />
+        <Stack.Screen name="pay" options={{ title: 'Pay' }} />
       </Stack>
       <StatusBar style="light" />
     </AppProviders>

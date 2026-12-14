@@ -2,7 +2,7 @@
   "expo": {
     "name": "Rachma",
     "slug": "rachma",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "rachma",
@@ -17,10 +17,17 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "predictiveBackGestureEnabled": false,
       "package": "com.greazemike.rachma",
-      "permissions": ["android.permission.POST_NOTIFICATIONS"]
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.CAMERA",
+        "android.permission.NFC"
+      ],
+      "versionCode": 2
     },
     "web": {
       "output": "static",
@@ -76,7 +83,17 @@
             }
           ]
         }
-      ]
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Rachma uses the camera to scan payment QR codes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      "react-native-nfc-manager",
+      "./plugins/with-hce"
     ],
     "experiments": {
       "reactCompiler": true,

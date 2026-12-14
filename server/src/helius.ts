@@ -46,7 +46,7 @@ export async function walletTransactions(
 
 const TOKEN_PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb']
 
-async function rpc<T>(method: string, params: unknown[]): Promise<T> {
+export async function rpc<T>(method: string, params: unknown[]): Promise<T> {
   const res = await fetch(`https://mainnet.helius-rpc.com/?api-key=${heliusKey()}`, {
     body: JSON.stringify({ id: 1, jsonrpc: '2.0', method, params }),
     headers: { 'content-type': 'application/json' },

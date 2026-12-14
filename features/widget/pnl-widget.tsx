@@ -47,6 +47,12 @@ export function PnlWidget({ snapshot }: { snapshot: WidgetSnapshot | null }) {
             text={`${formatGain(snapshot.change24h)} today${snapshot.unrealized === null ? '' : ` · ${formatGain(snapshot.unrealized)} unrealized`}`}
             style={{ color: up ? SAND : PEARL, fontSize: 13, fontWeight: '500' }}
           />
+          {snapshot.realized === null || snapshot.realized === undefined ? null : (
+            <TextWidget
+              text={`${formatGain(snapshot.realized)} realized this year`}
+              style={{ color: snapshot.realized >= 0 ? SAND : PEARL, fontSize: 12 }}
+            />
+          )}
         </FlexWidget>
       ) : (
         <TextWidget text="Open the app and sign in to see your holdings here." style={{ color: MUTED, fontSize: 13 }} />

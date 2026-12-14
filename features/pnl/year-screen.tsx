@@ -1,24 +1,23 @@
 import { File, Paths } from 'expo-file-system'
 import * as Print from 'expo-print'
-import { Redirect, router, useLocalSearchParams } from 'expo-router'
+import { Redirect, router } from 'expo-router'
 import * as Sharing from 'expo-sharing'
 import { useEffect, useMemo, useState } from 'react'
 import { Linking, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { Appear, CountUp, GrowBar, haptic, PressableScale, Skeleton } from '@/components/motion'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { Pill, Stat } from '@/components/pnl-ui'
 import { Button, Card, DataByCoinGecko, Segmented, TokenAvatar } from '@/components/ui'
-import { appStyles, colors, fonts, radius } from '@/constants/app-styles'
+import { appStyles, colors, fonts, radius, TAB_BAR_SPACE } from '@/constants/app-styles'
 import { BRAND } from '@/constants/brand'
 import type { History } from '@/features/history/history-types'
 import { useHistory } from '@/features/history/use-history'
 import { JournalView } from '@/features/journal/journal-view'
-import { NowView } from '@/features/live/now-view'
 import { monthlyPnl, summarize, winRate, yearsIn, type YearSummary } from '@/features/pnl/pnl-engine'
 import { symbolOf, toCsv, toHtml } from '@/features/pnl/pnl-export'
 import { recordInstruction, sha256Hex } from '@/features/record/record-report'
 import { useSession } from '@/features/session/session-provider'
-import { ellipsify } from '@/utils/ellipsify'
 import { formatError } from '@/utils/format-error'
 import { formatGain, formatUsd } from '@/utils/format-usd'
 
@@ -26,24 +25,12 @@ const THIS_YEAR = new Date().getUTCFullYear()
 const FILE_PREFIX = BRAND.name.toLowerCase()
 const MONTHS = 'JFMAMJJASOND'.split('')
 
-type Tab = 'now' | 'year' | 'journal'
-const TABS: { value: Tab; label: string }[] = [
-  { value: 'now', label: 'Now' },
-  { value: 'year', label: 'Year' },
-  { value: 'journal', label: 'Journal' },
-]
-const isTab = (x: unknown): x is Tab => x === 'now' || x === 'year' || x === 'journal'
 
-export default function ReportScreen() {
-  const { session, signOut } = useSession()
+// The P&L and Journal tabs: one year of the wallet's history.
+export function YearScreen({ tab }: { tab: 'year' | 'journal' }) {
+  const { session } = useSession()
   const { sendTransactions } = useSeekerWallet()
   const history = useHistory()
-  // A notification can open a tab directly ("why did you buy?" opens the journal).
-  const params = useLocalSearchParams<{ screen?: string }>()
-  const [tab, setTab] = useState<Tab>(isTab(params.screen) ? params.screen : 'now')
-  useEffect(() => {
-    if (isTab(params.screen)) setTab(params.screen)
-  }, [params.screen])
   const years = useMemo(() => {
     const found = yearsIn(history.data?.events ?? [])
     return found.includes(THIS_YEAR) ? found : [THIS_YEAR, ...found]
@@ -88,9 +75,9 @@ export default function ReportScreen() {
   }
 
   return (
+    <SafeAreaView style={appStyles.screen} edges={['top']}>
     <ScrollView
-      style={appStyles.screen}
-      contentContainerStyle={appStyles.content}
+      contentContainerStyle={[appStyles.content, { paddingBottom: TAB_BAR_SPACE }]}
       refreshControl={
         <RefreshControl
           refreshing={history.isRefetching}
@@ -104,25 +91,11 @@ export default function ReportScreen() {
         />
       }
     >
-      <View style={appStyles.row}>
-        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
-          <View style={{ backgroundColor: colors.accent, borderRadius: 4, height: 8, width: 8 }} />
-          <Text style={[appStyles.muted, appStyles.num]}>{ellipsify(session.address, 5)}</Text>
-        </View>
-        <PressableScale feedback="selection" onPress={() => void signOut()} hitSlop={10}>
-          <Text style={[appStyles.muted, { color: colors.accent, fontFamily: fonts.semibold }]}>Sign out</Text>
-        </PressableScale>
-      </View>
+      <Text style={[appStyles.title, { fontSize: 30 }]}>{tab === 'year' ? 'Profit and loss' : 'Journal'}</Text>
 
-      <Segmented options={TABS} value={tab} onChange={setTab} />
+      <Segmented options={years.map((y) => ({ value: y, label: String(y) }))} value={year} onChange={setYear} />
 
-      {tab === 'now' ? <NowView history={history.data} /> : null}
-
-      {tab !== 'now' ? (
-        <Segmented options={years.map((y) => ({ value: y, label: String(y) }))} value={year} onChange={setYear} />
-      ) : null}
-
-      {tab === 'now' ? null : history.isPending ? (
+      {history.isPending ? (
         <Loading />
       ) : history.isError ? (
         <Appear>
@@ -168,6 +141,7 @@ export default function ReportScreen() {
 
       <DataByCoinGecko />
     </ScrollView>
+    </SafeAreaView>
   )
 }
 

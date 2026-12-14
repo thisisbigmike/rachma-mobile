@@ -1,14 +1,30 @@
 # Rachma
 
-What did your Solana trading really make, and why? Sign in with your wallet, and Rachma reads your history, prices every swap and transfer in US dollars at the moment it happened, and shows your realized profit and loss for the year, token by token. A home-screen widget and move alerts show what your holdings are doing now. A trade journal asks why you bought, and AI notes, written by a model reached through [Rachma's verified inference marketplace](https://github.com/thisisbigmike/rachma), tell you which habits make or lose you money.
+**Pay with any token. Get paid in USDC.** A merchant types a price in their own money (naira, shillings, cedis, dollars…); Rachma turns it into an exact USDC amount with CoinGecko's exchange rates and shows it as a Solana Pay code, or writes it to an NFC tag. The customer scans the code or taps the tag, picks whatever token they hold, and signs one transaction that swaps it into exactly that USDC and delivers it to the merchant. The merchant's phone sees the payment land.
 
-**Download the APK:** [Rachma 1.0.0](https://github.com/thisisbigmike/rachma-mobile/releases/tag/v1.0.0). Sign in with any Mobile Wallet Adapter wallet; it's one signature and moves no funds.
+Rachma also shows what your trading really made: profit and loss by token, a home-screen widget, move alerts, and a trade journal with AI notes on your habits, written by a model reached through [Rachma's verified inference marketplace](https://github.com/thisisbigmike/rachma).
+
+**Download the APK:** [Rachma 1.1.0](https://github.com/thisisbigmike/rachma-mobile/releases/tag/v1.1.0). Sign in with any Mobile Wallet Adapter wallet; it's one signature and moves no funds.
 
 The design follows Rachma's Crimson Depth design system: obsidian and pearl, with sand for gains and crimson for losses, in solid blocks and filled pills.
 
 An Android app for the Solana Seeker, built with Expo and React Native from `npx solana-mobile@latest create` (template `expo-kit-minimal`), with a small API in [`server/`](server).
 
-## What it does
+## Pay with any token
+
+1. **Charge.** The merchant picks a currency (12 supported, from NGN to MXN) and types the price. The API converts it at the local market's sell rate for one USDC (what the merchant gets when they sell it), with CoinGecko's `/simple/price` as the fallback, rounds up to the micro-USDC so the merchant is never short, and returns a [Solana Pay](https://docs.solanapay.com) transfer request: `solana:<merchant>?amount=<usdc>&spl-token=<USDC>&reference=<random key>&label=<shop>&message=₦5,000`. The app shows it as a QR code and, at the same time, turns the phone into an NFC tag (host card emulation, NFC Forum Type 4 with an NDEF URI record), so another phone, a POS terminal or any NFC reader can tap it.
+2. **Scan or tap.** The customer scans the code with the camera, or switches to NFC and taps the merchant's phone, a POS or a tag. Only USDC transfer requests with a reference are accepted.
+3. **Pick a token.** For each token the customer holds that covers the charge, the API asks Jupiter for an exact-output quote (exactly the charged USDC out) and checks the token's pool depth from CoinGecko's on-chain data. Tokens with shallow pools, a payment that's large next to the pools, or more than 2% price impact are flagged, and the safest options are listed first.
+4. **Pay.** The API builds one versioned transaction: create the merchant's USDC account if needed, swap through Jupiter with the merchant's USDC account as the destination, and a memo naming the charge. It dry-runs the transaction on Solana before handing it over, so the customer is never asked to sign something that fails. Paying in USDC skips the swap. The customer's wallet signs and sends it; no funds pass through the API.
+5. **Paid.** The merchant's phone polls for a confirmed transaction to its USDC account carrying the charge's memo (or naming its reference, for other Solana Pay wallets), then shows "Paid" with a Solscan link.
+
+Rachma's home screen works like a wallet: total balance in dollars (with a hide/show eye), your local-money value at the market sell rate, quick actions for Receive, Scan, Tap, Charge and Alerts, and big Charge and Pay buttons. A first-run tour explains each one.
+
+## Price alerts on any token
+
+Search any Solana token CoinGecko covers (on-chain pool search, ranked by liquidity so lookalikes sink) and set lines: price above, price below, liquidity below, or one wallet holding more than a share of supply (from CoinGecko's on-chain top holders, leaving out pools and exchanges). The background watcher checks about every 15 minutes, even with the app closed, and notifies once per crossed line every six hours.
+
+## Also in the app
 
 1. **Sign in with your wallet.** One Sign-in with Solana signature proves the wallet is yours. It costs nothing and moves no funds.
 2. **Every trade priced.** The API reads up to 2,000 of the wallet's transactions, works out the wallet's own balance change in each one, and values each change in USD at that time.
@@ -29,6 +45,9 @@ CoinGecko is the price source for every number in the report. The app never call
 
 | Endpoint                                           | What Rachma uses it for                                                                            |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `/simple/price?ids=usd-coin&vs_currencies=ngn,usd,kes,…` | Pay: what one USDC is worth in 12 local currencies, to turn a merchant's price into exact USDC. |
+| `/onchain/search/pools`, `/onchain/networks/solana/tokens/{mint}/top_holders` | Alerts: find any token to watch, and the biggest holder's share for holder alerts. |
+| `/onchain/networks/solana/tokens/multi/{mints}?include=top_pools` (pay) | Pay: each token's live price and total pool liquidity, to flag tokens too thin to pay with. |
 | `/coins/solana/market_chart/range`                 | SOL's USD price at the time of each transaction (hourly for spans up to 90 days, daily beyond).    |
 | `/coins/solana/contract/{mint}/market_chart/range` | The USD price history of every SPL token CoinGecko lists, looked up by mint address.               |
 | `/onchain/networks/solana/tokens/{mint}/pools`     | For tokens CoinGecko doesn't list: finds the token's busiest pool.                                 |
@@ -43,6 +62,8 @@ Every screen that shows prices says "Data by CoinGecko API".
 
 - **Seeker Connect and Mobile Wallet Adapter.** `@solana-mobile/seeker-connect-react-native` connects to the wallet on the phone (Seeker's built-in wallet or any Mobile Wallet Adapter wallet). The "Sign in with Seeker" button starts the flow.
 - **Sign-in with Solana.** The app asks the API for a nonce, then the wallet signs a Sign-in with Solana message (`signIn`). The API checks the signature, domain and nonce before it returns a session token. The token only unlocks that wallet's own history, so nobody can use the app to pull someone else's report or spend the API's credits.
+- **Solana Pay and Jupiter.** Charges are standard Solana Pay transfer requests in USDC, so any Solana Pay wallet can pay them. Paying with another token is one versioned transaction built from Jupiter's swap instructions (exact USDC out, delivered straight to the merchant's USDC account) plus a memo naming the charge, signed with `signAndSendTransactions`.
+- **Camera and NFC.** `expo-camera` scans payment codes; `react-native-nfc-manager` writes and reads payment requests on NFC tags.
 - **Signing a transaction.** "Record this report on Solana" builds a memo transaction with `@solana/kit` and `@solana-program/memo`. The wallet signs and sends it with `signAndSendTransactions`, then the app links to it on Solscan.
 - **No keys in the APK.** The CoinGecko and Helius keys live only on the server, as the track requires.
 

@@ -35,10 +35,10 @@ export function Appear({
       entering={
         reduced
           ? undefined
-          : FadeInDown.delay(Math.min(index, 8) * 60)
-              .springify()
-              .damping(18)
-              .stiffness(180)
+          : // A short rise (8 px, not the default 25) so blocks settle rather than slide.
+            FadeInDown.delay(Math.min(index, 8) * 50)
+              .duration(320)
+              .withInitialValues({ opacity: 0, transform: [{ translateY: 8 }] })
       }
       style={style}
     >

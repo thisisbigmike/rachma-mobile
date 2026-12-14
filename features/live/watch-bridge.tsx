@@ -32,8 +32,9 @@ export function WatchBridge() {
       const data = response.notification.request.content.data as { signature?: string; screen?: string }
       const action = response.actionIdentifier
       if (data.signature && isReason(action)) void tag(data.signature, action)
-      if (data.screen === 'journal' || data.screen === 'now') {
-        router.navigate({ pathname: '/report', params: { screen: data.screen } })
+      if (data.screen === 'alerts') router.navigate('/alerts')
+      else if (data.screen === 'journal' || data.screen === 'now') {
+        router.navigate(data.screen === 'journal' ? '/journal' : '/home')
       }
     })
     return () => sub.remove()

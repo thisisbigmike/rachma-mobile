@@ -6,6 +6,7 @@ import { AppConfig } from '@/constants/app-config'
 import { JournalProvider } from '@/features/journal/journal-provider'
 import { WatchBridge } from '@/features/live/watch-bridge'
 import { SessionProvider } from '@/features/session/session-provider'
+import { SettingsProvider } from '@/features/settings/settings-provider'
 
 const queryClient = new QueryClient()
 export function AppProviders({ children }: PropsWithChildren) {
@@ -16,10 +17,12 @@ export function AppProviders({ children }: PropsWithChildren) {
         render={({ selectedNetwork }) => (
           <SeekerWalletProvider cluster={selectedNetwork} identity={AppConfig.identity}>
             <SessionProvider>
-              <JournalProvider>
-                <WatchBridge />
-                {children}
-              </JournalProvider>
+              <SettingsProvider>
+                <JournalProvider>
+                  <WatchBridge />
+                  {children}
+                </JournalProvider>
+              </SettingsProvider>
             </SessionProvider>
           </SeekerWalletProvider>
         )}

@@ -36,8 +36,9 @@ async function build(address: string): Promise<Holdings> {
       }
       return { ...base, amount, valueUsd: base.priceUsd === null ? null : amount * base.priceUsd }
     })
-    // Dust and tokens worth under a cent clutter the list and the alerts.
-    .filter((h) => h.valueUsd === null || h.valueUsd >= 0.01)
+    // Dust worth under a hundredth of a cent clutters the list and the alerts;
+    // anything above it counts towards the wallet's total.
+    .filter((h) => h.valueUsd === null || h.valueUsd >= 0.0001)
     .sort((a, b) => (b.valueUsd ?? -1) - (a.valueUsd ?? -1))
   return { address, fetchedAt: new Date().toISOString(), holdings }
 }

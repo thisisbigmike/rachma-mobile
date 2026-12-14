@@ -8,7 +8,7 @@ export const SOL_MINT = 'So11111111111111111111111111111111111111112'
 
 class NotFound extends Error {}
 
-async function cg(path: string, query: Record<string, string | number> = {}): Promise<unknown> {
+export async function cg(path: string, query: Record<string, string | number> = {}): Promise<unknown> {
   const { key, plan } = coingecko()
   const url = new URL(HOSTS[plan] + path)
   for (const [k, v] of Object.entries(query)) url.searchParams.set(k, String(v))
@@ -176,4 +176,9 @@ export async function liveTokens(mints: string[]): Promise<LiveToken[]> {
     }
   }
   return out
+}
+
+// Spot prices from the coins API, e.g. what one USDC is worth in each local currency.
+export async function coingeckoSimple(ids: string[], vsCurrencies: string[]): Promise<Record<string, Record<string, number>>> {
+  return (await cg('/simple/price', { ids: ids.join(','), vs_currencies: vsCurrencies.join(',') })) as Record<string, Record<string, number>>
 }

@@ -97,7 +97,7 @@ export function NowView({ history }: { history: History | undefined }) {
   )
 }
 
-function HoldingRow({ row }: { row: LiveRow }) {
+export function HoldingRow({ row, hidden = false }: { row: LiveRow; hidden?: boolean }) {
   const [open, setOpen] = useState(false)
   const lines = whatMoved(row)
   return (
@@ -111,7 +111,7 @@ function HoldingRow({ row }: { row: LiveRow }) {
                 {row.symbol}
               </Text>
               <Text style={[appStyles.muted, { color: colors.faint }]} numberOfLines={1}>
-                {formatAmount(row.amount)} · {formatUsd(row.valueUsd)}
+                {hidden ? '•••• · ••••' : `${formatAmount(row.amount)} · ${formatUsd(row.valueUsd)}`}
               </Text>
             </View>
           </View>
@@ -141,7 +141,7 @@ function HoldingRow({ row }: { row: LiveRow }) {
   )
 }
 
-function AlertsCard() {
+export function AlertsCard() {
   // Starts from the defaults and never renders empty: a card that mounts late
   // lands under the next card while its entrance animation is still running.
   const [settings, setSettings] = useState<WatchSettings>({ alerts: false, thresholdPct: 10 })

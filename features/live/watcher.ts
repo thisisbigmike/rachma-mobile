@@ -10,6 +10,7 @@ import type { Holdings } from '@/features/live/live-types'
 import { summarize } from '@/features/pnl/pnl-engine'
 import { storedSession, type Session } from '@/features/session/session-provider'
 import { updateWidget } from '@/features/widget/update-widget'
+import { due, hasHolderRule, loadWatchlist, saveWatchlist, type Reading } from '@/features/watch/watch-store'
 import { snapshotOf } from '@/features/widget/widget-snapshot'
 import { formatAmount, formatUsd } from '@/utils/format-usd'
 
@@ -53,9 +54,10 @@ export async function checkOnce(): Promise<void> {
     get<Holdings>('/holdings', session),
     get<History>('/history', session).catch(() => null),
   ])
-  const positions = history ? summarize(history.events, new Date().getUTCFullYear()).positions : []
-  const live = withUnrealized(holdings.holdings, positions)
-  await updateWidget(snapshotOf(live))
+  const year = history ? summarize(history.events, new Date().getUTCFullYear()) : null
+  const live = withUnrealized(holdings.holdings, year?.positions ?? [])
+  await updateWidget(snapshotOf(live, year?.net ?? null))
+  await checkWatchlist(session).catch(() => undefined)
   if (!settings.alerts) return
 
   // Moves: at most one alert per token every six hours.
@@ -100,6 +102,30 @@ export async function checkOnce(): Promise<void> {
   )
 }
 
+// Price alerts on any token: one notification per crossed line, at most every six hours.
+async function checkWatchlist(session: Session): Promise<void> {
+  const items = await loadWatchlist()
+  if (!items.length) return
+  const mints = items.map((i) => i.mint).join(',')
+  const holders = items.filter(hasHolderRule).map((i) => i.mint).join(',')
+  const { readings } = await get<{ readings: Reading[] }>(`/watch/read?mints=${mints}&holders=${holders}`, session)
+  const byMint = new Map(readings.map((r) => [r.mint, r]))
+  let changed = false
+  for (const item of items) {
+    const r = byMint.get(item.mint)
+    if (!r) continue
+    for (const c of due(item, r)) {
+      await Notifications.scheduleNotificationAsync({
+        content: { title: c.title, body: c.body, data: { mint: item.mint, screen: 'alerts' } },
+        trigger: { channelId: 'price' },
+      })
+      item.fired = { ...item.fired, [c.rule]: Date.now() }
+      changed = true
+    }
+  }
+  if (changed) await saveWatchlist(items)
+}
+
 TaskManager.defineTask(WATCH_TASK, async () => {
   try {
     await checkOnce()
@@ -113,6 +139,11 @@ TaskManager.defineTask(WATCH_TASK, async () => {
 export async function setUpNotifications(): Promise<void> {
   await Notifications.setNotificationChannelAsync('moves', {
     name: 'Big moves in your holdings',
+    importance: Notifications.AndroidImportance.HIGH,
+    lightColor: '#b38f6f',
+  })
+  await Notifications.setNotificationChannelAsync('price', {
+    name: 'Price alerts',
     importance: Notifications.AndroidImportance.HIGH,
     lightColor: '#b38f6f',
   })
