@@ -2,11 +2,11 @@ import { Feather } from '@expo/vector-icons'
 import { SeekerConnectButton } from '@solana-mobile/seeker-connect-react-native'
 import { Redirect } from 'expo-router'
 import { useState } from 'react'
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
+import { ActivityIndicator, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import Svg, { G, Path, Rect } from 'react-native-svg'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Appear, haptic } from '@/components/motion'
-import { appStyles, colors, fonts, radius } from '@/constants/app-styles'
+import { appStyles, colors, fonts, MAX_WIDTH, radius, sideInset } from '@/constants/app-styles'
 import { BRAND } from '@/constants/brand'
 import { useSession } from '@/features/session/session-provider'
 import { useAppSettings } from '@/features/settings/settings-provider'
@@ -23,6 +23,7 @@ const FEATURES: [keyof typeof Feather.glyphMap, string, string][] = [
 const MARK = 'M60 36H100V220H60Z M60 36H140A56 56 0 0 1 140 148H60Z M112 92A22 22 0 1 0 156 92A22 22 0 1 0 112 92Z M128.1 119.9L190.1 181.9L161.9 210.1L99.9 148.1Z M158 204A26 26 0 1 1 210 204A26 26 0 1 1 158 204Z'
 
 export default function WelcomeScreen() {
+  const { width } = useWindowDimensions()
   const { ready, session, signIn } = useSession()
   const settings = useAppSettings()
   const [error, setError] = useState<string | null>(null)
@@ -48,7 +49,7 @@ export default function WelcomeScreen() {
 
   return (
     <SafeAreaView style={appStyles.screen}>
-      <ScrollView contentContainerStyle={{ gap: 26, padding: 20, paddingBottom: 32 }}>
+      <ScrollView contentContainerStyle={{ alignSelf: 'center', gap: 26, maxWidth: MAX_WIDTH, padding: 20, paddingBottom: 32, width: '100%' }}>
         <Appear index={0} style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
           <Svg width={44} height={44} viewBox="0 0 256 256">
             <Rect width={256} height={256} rx={56} fill={colors.brand} />
@@ -101,7 +102,7 @@ export default function WelcomeScreen() {
         </View>
       </ScrollView>
 
-      <View style={{ backgroundColor: colors.background, borderColor: colors.border, borderTopWidth: 1, gap: 10, paddingBottom: 12, paddingHorizontal: 20, paddingTop: 14 }}>
+      <View style={{ backgroundColor: colors.background, borderColor: colors.border, borderTopWidth: 1, gap: 10, paddingBottom: 12, paddingHorizontal: sideInset(width, 20), paddingTop: 14 }}>
         <SeekerConnectButton variant="sign-in" theme="dark" enabled={!busy} onPress={() => void start()} style={{ height: 56 }} />
         {error ? <Text style={[appStyles.muted, appStyles.textDanger, { textAlign: 'center' }]}>{error}</Text> : null}
         <Text style={[appStyles.muted, { color: colors.faint, fontSize: 12, textAlign: 'center' }]}>

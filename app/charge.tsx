@@ -1,25 +1,30 @@
 import { Feather } from '@expo/vector-icons'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import * as Notifications from 'expo-notifications'
 import { Redirect } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Linking, ScrollView, Text, TextInput, View } from 'react-native'
+import { Linking, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { Appear, haptic, PressableScale } from '@/components/motion'
 import { Button, Card, DataByCoinGecko } from '@/components/ui'
-import { appStyles, colors, fonts, radius } from '@/constants/app-styles'
+import { appStyles, colors, fonts, MAX_WIDTH, radius } from '@/constants/app-styles'
 import { startTapToPay } from '@/features/pay/hce'
 import { nfcAvailable } from '@/features/pay/nfc'
+import { forgetCharge, rememberCharge, settleCharge } from '@/features/pay/open-charges'
 import { chargeStatus, createCharge, FIAT_SYMBOL, formatFiat, getRates, type Charge, type Fiat } from '@/features/pay/pay-api'
+import { ensureWatching, setUpNotifications } from '@/features/live/watcher'
 import { useSession } from '@/features/session/session-provider'
 import { formatError } from '@/utils/format-error'
 import { useAppSettings } from '@/features/settings/settings-provider'
 
 // The merchant's side: price a sale in local money, show it as a Solana Pay
-// code (and optionally write it to an NFC tag), then wait for the USDC.
+// code and an NFC tag at once, then wait for the USDC and notify when it lands.
 export default function ChargeScreen() {
   const { session } = useSession()
   const [fiat, setFiat] = useState<Fiat>(useAppSettings().settings.fiat)
   const [amount, setAmount] = useState('')
+  // Long prices step down a size so they stay on one line on narrow phones.
+  const priceSize = amount.length > 10 ? 28 : amount.length > 7 ? 34 : 44
   const [shop, setShop] = useState('')
   const [charge, setCharge] = useState<Charge | null>(null)
   const rates = useQuery({ queryKey: ['pay-rates'], queryFn: () => getRates(session!), enabled: !!session, staleTime: 60_000 })
@@ -28,6 +33,12 @@ export default function ChargeScreen() {
     onSuccess: (c) => {
       setCharge(c)
       haptic('success')
+      // Kept so the merchant hears about the payment even after leaving this screen.
+      void rememberCharge(c, shop || undefined)
+      void Notifications.requestPermissionsAsync()
+        .then(setUpNotifications)
+        .then(ensureWatching)
+        .catch(() => undefined)
     },
   })
 
@@ -41,6 +52,7 @@ export default function ChargeScreen() {
     <ScrollView style={appStyles.screen} contentContainerStyle={appStyles.content} keyboardShouldPersistTaps="handled">
       {charge ? (
         <ChargeCode charge={charge} onNew={() => {
+          void forgetCharge(charge.reference)
           setCharge(null)
           setAmount('')
         }} />
@@ -71,7 +83,7 @@ export default function ChargeScreen() {
             <Card style={{ borderRadius: radius.panel, gap: 6 }}>
               <Text style={appStyles.label}>Price</Text>
               <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
-                <Text style={{ color: colors.faint, fontFamily: fonts.semibold, fontSize: 44 }}>{FIAT_SYMBOL[fiat].trim()}</Text>
+                <Text style={{ color: colors.faint, fontFamily: fonts.semibold, fontSize: priceSize }}>{FIAT_SYMBOL[fiat].trim()}</Text>
                 <TextInput
                   value={amount}
                   onChangeText={(t) => setAmount(t.replace(/[^0-9.,]/g, ''))}
@@ -79,7 +91,7 @@ export default function ChargeScreen() {
                   placeholderTextColor={colors.faint}
                   keyboardType="decimal-pad"
                   autoFocus
-                  style={{ color: colors.text, flex: 1, fontFamily: fonts.semibold, fontSize: 44, padding: 0 }}
+                  style={{ color: colors.text, flex: 1, fontFamily: fonts.semibold, fontSize: priceSize, padding: 0 }}
                   accessibilityLabel="Price in local money"
                 />
               </View>
@@ -122,12 +134,16 @@ export default function ChargeScreen() {
 }
 
 function ChargeCode({ charge, onNew }: { charge: Charge; onNew: () => void }) {
+  // The code fills the card on small phones: screen and card padding, then the code's own.
+  const { width } = useWindowDimensions()
+  const qrSize = Math.min(240, Math.min(width, MAX_WIDTH) - 32 - 44 - 32 - 2)
   const { session } = useSession()
   const [nfc, setNfc] = useState(false)
   const status = useQuery({
     queryKey: ['pay-status', charge.reference],
     queryFn: () => chargeStatus(session!, charge.reference),
     refetchInterval: (q) => (q.state.data?.paid ? false : 3000),
+    refetchIntervalInBackground: true,
   })
   const paid = !!status.data?.paid
 
@@ -137,8 +153,10 @@ function ChargeCode({ charge, onNew }: { charge: Charge; onNew: () => void }) {
     void nfcAvailable().then(setNfc)
   }, [])
   useEffect(() => {
-    if (paid) haptic('success')
-  }, [paid])
+    if (!paid) return
+    haptic('success')
+    void settleCharge(charge.reference, status.data?.signature ?? null)
+  }, [paid, charge.reference, status.data?.signature])
   // While the code is up, this phone also acts as an NFC tag: another phone or
   // a POS terminal can tap it to read the charge.
   useEffect(() => {
@@ -172,13 +190,13 @@ function ChargeCode({ charge, onNew }: { charge: Charge; onNew: () => void }) {
           }}
         >
           <Text style={[appStyles.label, paid ? { color: colors.onAccent } : null]}>{paid ? 'Paid' : 'Scan to pay'}</Text>
-          <Text style={{ color: paid ? colors.onAccent : colors.text, fontFamily: fonts.semibold, fontSize: 42, letterSpacing: -1 }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: paid ? colors.onAccent : colors.text, fontFamily: fonts.semibold, fontSize: 42, letterSpacing: -1 }}>
             {formatFiat(charge.fiat, charge.fiatAmount)}
           </Text>
           <Text style={[appStyles.num, { color: paid ? colors.onAccent : colors.muted, fontSize: 15 }]}>{charge.usdc} USDC</Text>
           {paid ? null : (
             <View style={{ backgroundColor: colors.text, borderRadius: radius.card, padding: 16 }}>
-              <QRCode value={charge.url} size={240} color={colors.background} backgroundColor={colors.text} />
+              <QRCode value={charge.url} size={qrSize} color={colors.background} backgroundColor={colors.text} />
             </View>
           )}
           {paid ? (

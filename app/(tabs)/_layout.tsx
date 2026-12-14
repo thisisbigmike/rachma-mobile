@@ -1,10 +1,10 @@
 import { Feather } from '@expo/vector-icons'
 import { Redirect, Tabs } from 'expo-router'
 import type { ComponentProps } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptic } from '@/components/motion'
-import { colors, fonts, radius, TAB_BAR_HEIGHT } from '@/constants/app-styles'
+import { colors, fonts, radius, sideInset, TAB_BAR_HEIGHT } from '@/constants/app-styles'
 import { useSession } from '@/features/session/session-provider'
 
 const ICON: Record<string, keyof typeof Feather.glyphMap> = { home: 'home', pnl: 'bar-chart-2', journal: 'book-open', settings: 'settings' }
@@ -29,6 +29,7 @@ export default function TabsLayout() {
 
 function TabBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets()
+  const side = sideInset(useWindowDimensions().width)
   return (
     <View
       style={{
@@ -39,10 +40,10 @@ function TabBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
         bottom: Math.max(insets.bottom, 12),
         flexDirection: 'row',
         height: TAB_BAR_HEIGHT,
-        left: 16,
+        left: side,
         padding: 6,
         position: 'absolute',
-        right: 16,
+        right: side,
       }}
     >
       {state.routes.map((route, i) => {

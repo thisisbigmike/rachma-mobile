@@ -2,16 +2,17 @@ import { Feather } from '@expo/vector-icons'
 import * as Clipboard from 'expo-clipboard'
 import { Redirect } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, Share, Text, View } from 'react-native'
+import { ScrollView, Share, Text, useWindowDimensions, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { Appear, haptic } from '@/components/motion'
 import { Button } from '@/components/ui'
-import { appStyles, colors, fonts, radius } from '@/constants/app-styles'
+import { appStyles, colors, fonts, MAX_WIDTH, radius } from '@/constants/app-styles'
 import { useSession } from '@/features/session/session-provider'
 
 // Receive: the wallet's address to copy, share or scan, for crypto sent from
 // another wallet or an exchange.
 export default function ReceiveScreen() {
+  const { width } = useWindowDimensions()
   const { session } = useSession()
   const [copied, setCopied] = useState(false)
   if (!session) return <Redirect href="/" />
@@ -28,7 +29,7 @@ export default function ReceiveScreen() {
     <ScrollView style={appStyles.screen} contentContainerStyle={[appStyles.content, { alignItems: 'stretch', gap: 18 }]}>
       <Appear index={0} style={{ alignItems: 'center', gap: 18, paddingTop: 12 }}>
         <View style={{ backgroundColor: colors.text, borderRadius: radius.panel, padding: 20 }}>
-          <QRCode value={address} size={240} color={colors.background} backgroundColor={colors.text} />
+          <QRCode value={address} size={Math.min(240, Math.min(width, MAX_WIDTH) - 32 - 40)} color={colors.background} backgroundColor={colors.text} />
         </View>
         <Text style={[appStyles.muted, { textAlign: 'center' }]}>
           Send only Solana tokens (SOL, USDC and other SPL tokens) to this address.

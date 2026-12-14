@@ -5,7 +5,7 @@ import { FlatList, Pressable, Text, useWindowDimensions, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { haptic } from '@/components/motion'
 import { Button } from '@/components/ui'
-import { appStyles, colors, fonts, radius } from '@/constants/app-styles'
+import { appStyles, colors, fonts, radius, sideInset } from '@/constants/app-styles'
 import { useAppSettings } from '@/features/settings/settings-provider'
 
 type Slide = { icon: keyof typeof Feather.glyphMap; title: string; body: string; background: string; ink: string }
@@ -80,7 +80,7 @@ export default function OnboardingScreen() {
         keyExtractor={(s) => s.title}
         onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
         renderItem={({ item }) => (
-          <View style={{ gap: 28, justifyContent: 'center', paddingHorizontal: 24, width }}>
+          <View style={{ gap: 28, justifyContent: 'center', paddingHorizontal: sideInset(width, 24), width }}>
             <View
               style={{
                 alignItems: 'center',

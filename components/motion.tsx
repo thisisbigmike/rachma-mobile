@@ -149,7 +149,11 @@ export function CountUp({
     return () => cancelAnimationFrame(frame)
   }, [value, reduced])
 
-  return <Text style={style}>{format(reduced ? value : shown)}</Text>
+  return (
+    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[{ flexShrink: 1 }, style]}>
+      {format(reduced ? value : shown)}
+    </Text>
+  )
 }
 
 // Grows a bar from zero to its height.

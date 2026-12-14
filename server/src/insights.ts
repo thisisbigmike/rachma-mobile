@@ -127,7 +127,7 @@ export function prompt(s: InsightsBody): string {
 
 const SYSTEM =
   'You read a Solana trader\'s own profit and loss summary and write 3 short notes on their habits, in plain everyday words. ' +
-  'Each note is one sentence, starts with "- ", and names a number from the summary. ' +
+  'Each note is one sentence, starts with "- ", and names a number from the summary. Plain text only: no Markdown, no bold. ' +
   'Say which reasons for buying made or lost them money. Give no financial advice and no price predictions. ' +
   'If there is too little data, say so in one note.'
 
@@ -168,7 +168,9 @@ export async function getInsights(summary: InsightsBody): Promise<Insights> {
     rachma?: { provider?: { name?: string }; receipt?: Receipt }
     error?: string
   } | null
-  const text = json?.choices?.[0]?.message?.content?.trim()
+  const raw = json?.choices?.[0]?.message?.content?.trim()
+  // The app shows plain text, so drop any Markdown emphasis the model adds.
+  const text = raw?.replace(/\*\*|__|`/g, '')
   const receipt = json?.rachma?.receipt
   if (!res.ok || !text || !receipt) throw new InsightsError(json?.error ?? 'Rachma couldn’t write notes right now.', 502)
 

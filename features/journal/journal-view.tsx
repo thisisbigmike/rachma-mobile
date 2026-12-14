@@ -180,8 +180,8 @@ function AiNotes({
 
   return (
     <Card style={{ borderRadius: radius.panel }}>
-      <View style={appStyles.row}>
-        <Text style={appStyles.label}>AI notes on your habits</Text>
+      <View style={[appStyles.row, { flexWrap: 'wrap' }]}>
+        <Text style={[appStyles.label, { flexShrink: 1 }]}>AI notes on your habits</Text>
         <Text style={[appStyles.muted, { color: colors.faint }]}>via Rachma</Text>
       </View>
       {lines ? (

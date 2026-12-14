@@ -7,6 +7,8 @@ import type { History } from '@/features/history/history-types'
 import { buysIn, loadAsked, loadJournal, markAsked } from '@/features/journal/journal-store'
 import { movedEnough, whatMoved, withUnrealized } from '@/features/live/live-engine'
 import type { Holdings } from '@/features/live/live-types'
+import { chargeStatus } from '@/features/pay/pay-api'
+import { checkOpenCharges } from '@/features/pay/open-charges'
 import { summarize } from '@/features/pnl/pnl-engine'
 import { storedSession, type Session } from '@/features/session/session-provider'
 import { updateWidget } from '@/features/widget/update-widget'
@@ -15,8 +17,9 @@ import { snapshotOf } from '@/features/widget/widget-snapshot'
 import { formatAmount, formatUsd } from '@/utils/format-usd'
 
 // The background watcher. About every 15 minutes (Android decides exactly when)
-// it refreshes the widget, tells the user when a holding moved a lot and why,
-// and asks "why did you buy?" after new buys, with one-tap answers.
+// it tells a merchant about charges paid while the app was closed, refreshes
+// the widget, tells the user when a holding moved a lot and why, and asks
+// "why did you buy?" after new buys, with one-tap answers.
 
 export const WATCH_TASK = 'holdings-watch'
 export const WHY_CATEGORY = 'why-did-you-buy'
@@ -49,6 +52,7 @@ const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`
 export async function checkOnce(): Promise<void> {
   const session = await storedSession()
   if (!session) return
+  await checkOpenCharges((reference) => chargeStatus(session, reference)).catch(() => undefined)
   const settings = await loadSettings()
   const [holdings, history] = await Promise.all([
     get<Holdings>('/holdings', session),
@@ -137,6 +141,11 @@ TaskManager.defineTask(WATCH_TASK, async () => {
 
 // Channels and the reply buttons. Safe to call on every launch.
 export async function setUpNotifications(): Promise<void> {
+  await Notifications.setNotificationChannelAsync('payments', {
+    name: 'Payments received',
+    importance: Notifications.AndroidImportance.MAX,
+    lightColor: '#b38f6f',
+  })
   await Notifications.setNotificationChannelAsync('moves', {
     name: 'Big moves in your holdings',
     importance: Notifications.AndroidImportance.HIGH,

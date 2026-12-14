@@ -86,11 +86,13 @@ function Scan({ onRequest }: { onRequest: (r: PayRequest) => void }) {
   )
 }
 
+// No entrance animation on the scanner: the Camera/NFC switch above it
+// appears late, and an animating block would land on top of it.
 function CameraScan({ onText }: { onText: (text: string) => void }) {
   const [permission, requestPermission] = useCameraPermissions()
   return (
     <>
-      <Appear index={0}>
+      <View>
         <View style={{ aspectRatio: 1, backgroundColor: colors.card, borderRadius: radius.panel, overflow: 'hidden' }}>
           {permission?.granted ? (
             <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={({ data }) => onText(data)} />
@@ -102,7 +104,7 @@ function CameraScan({ onText }: { onText: (text: string) => void }) {
             </View>
           )}
         </View>
-      </Appear>
+      </View>
       <Text style={[appStyles.muted, { textAlign: 'center' }]}>Point the camera at the merchant’s code.</Text>
     </>
   )
@@ -130,7 +132,7 @@ function NfcScan({ onText, onError }: { onText: (text: string) => void; onError:
   }, [attempt, onText, onError])
 
   return (
-    <Appear index={0}>
+    <View>
       <View style={{ alignItems: 'center', aspectRatio: 1, backgroundColor: colors.card, borderColor: colors.border, borderRadius: radius.panel, borderWidth: 1, gap: 18, justifyContent: 'center', padding: 24 }}>
         <View style={{ alignItems: 'center', backgroundColor: colors.brand, borderRadius: 60, height: 120, justifyContent: 'center', width: 120 }}>
           <Feather name="radio" size={52} color={colors.onBrand} />
@@ -141,7 +143,7 @@ function NfcScan({ onText, onError }: { onText: (text: string) => void; onError:
         </Text>
         {waiting ? null : <Button title="Try again" variant="secondary" onPress={() => setAttempt((a) => a + 1)} />}
       </View>
-    </Appear>
+    </View>
   )
 }
 
@@ -175,7 +177,7 @@ function Choose({ request, onBack }: { request: PayRequest; onBack: () => void }
       <Appear>
         <View style={{ backgroundColor: colors.accent, borderRadius: radius.panel, gap: 10, padding: 24 }}>
           <Text style={[appStyles.label, { color: colors.onAccent }]}>Paid</Text>
-          <Text style={{ color: colors.onAccent, fontFamily: fonts.semibold, fontSize: 40, letterSpacing: -1 }}>{request.message ?? `${request.usdc} USDC`}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: colors.onAccent, fontFamily: fonts.semibold, fontSize: 40, letterSpacing: -1 }}>{request.message ?? `${request.usdc} USDC`}</Text>
           <Text style={{ color: colors.onAccent, fontFamily: fonts.regular, fontSize: 15 }}>
             {request.label ?? 'The merchant'} received {request.usdc} USDC.
           </Text>
@@ -192,7 +194,7 @@ function Choose({ request, onBack }: { request: PayRequest; onBack: () => void }
       <Appear index={0}>
         <Card style={{ borderRadius: radius.panel, gap: 6 }}>
           <Text style={appStyles.label}>{request.label ?? 'Payment'}</Text>
-          <Text style={{ color: colors.text, fontFamily: fonts.semibold, fontSize: 40, letterSpacing: -1 }}>{request.message ?? `${request.usdc} USDC`}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: colors.text, fontFamily: fonts.semibold, fontSize: 40, letterSpacing: -1 }}>{request.message ?? `${request.usdc} USDC`}</Text>
           <Text style={[appStyles.muted, appStyles.num]}>
             {request.usdc} USDC to {ellipsify(request.merchant, 4)}
           </Text>

@@ -3,11 +3,11 @@ import * as Clipboard from 'expo-clipboard'
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Appear, CountUp, haptic, PressableScale, Skeleton } from '@/components/motion'
 import { Card, DataByCoinGecko } from '@/components/ui'
-import { appStyles, colors, fonts, radius, TAB_BAR_HEIGHT, TAB_BAR_SPACE } from '@/constants/app-styles'
+import { appStyles, colors, fonts, radius, sideInset, TAB_BAR_HEIGHT, TAB_BAR_SPACE } from '@/constants/app-styles'
 import { useHistory } from '@/features/history/use-history'
 import { withUnrealized } from '@/features/live/live-engine'
 import { HoldingRow } from '@/features/live/now-view'
@@ -36,6 +36,7 @@ export default function HomeScreen() {
   const hidden = settings.hideBalance
   const mask = (text: string) => (hidden ? '••••' : text)
   const insets = useSafeAreaInsets()
+  const side = sideInset(useWindowDimensions().width)
   const holdings = useHoldings()
   const history = useHistory()
   const rates = useQuery({ queryKey: ['pay-rates'], queryFn: () => getRates(session!), enabled: !!session, staleTime: 60_000 })
@@ -120,7 +121,7 @@ export default function HomeScreen() {
             <>
               <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
                 {hidden ? (
-                  <Text style={[appStyles.num, { color: colors.text, fontFamily: fonts.semibold, fontSize: 48, letterSpacing: 2 }]}>••••••</Text>
+                  <Text style={[appStyles.num, { color: colors.text, flexShrink: 1, fontFamily: fonts.semibold, fontSize: 48, letterSpacing: 2 }]}>••••••</Text>
                 ) : (
                   <CountUp value={value} format={balance} style={[appStyles.num, { color: colors.text, fontFamily: fonts.semibold, fontSize: 48, letterSpacing: -1.5 }]} />
                 )}
@@ -180,7 +181,7 @@ export default function HomeScreen() {
         <DataByCoinGecko />
       </ScrollView>
 
-      <View style={{ bottom: pillsBottom, flexDirection: 'row', gap: 12, left: 16, position: 'absolute', right: 16 }}>
+      <View style={{ bottom: pillsBottom, flexDirection: 'row', gap: 12, left: side, position: 'absolute', right: side }}>
         <Pill label="Charge" onPress={() => router.push('/charge')} background={colors.cardRaised} ink={colors.text} />
         <Pill label="Pay" onPress={() => router.push('/pay')} background={colors.brand} ink={colors.onBrand} />
       </View>
@@ -196,7 +197,7 @@ function Action({ icon, label, hint, onPress }: { icon: keyof typeof Feather.gly
         <View style={{ alignItems: 'center', aspectRatio: 1, backgroundColor: colors.card, borderColor: colors.border, borderRadius: 18, borderWidth: 1, justifyContent: 'center', maxWidth: 60, width: '100%' }}>
           <Feather name={icon} size={22} color={colors.text} />
         </View>
-        <Text numberOfLines={1} style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 13 }}>{label}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 13 }}>{label}</Text>
       </PressableScale>
     </View>
   )

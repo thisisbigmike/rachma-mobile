@@ -26,6 +26,16 @@ export const colors = {
 export const TAB_BAR_HEIGHT = 68
 export const TAB_BAR_SPACE = 120
 
+// Content stops growing past phone width, so tablets and unfolded foldables
+// show a centred column instead of stretched cards.
+export const MAX_WIDTH = 560
+
+// Left and right inset for bars pinned to the screen edges, keeping them in
+// line with the centred column.
+export function sideInset(screenWidth: number, base = 16) {
+  return Math.max(base, (screenWidth - MAX_WIDTH) / 2 + base)
+}
+
 // Crimson Depth radii: inputs and buttons, cards, panels.
 export const radius = { control: 8, card: 16, panel: 24, pill: 999 }
 
@@ -47,7 +57,10 @@ export const appStyles = StyleSheet.create({
     flex: 1,
   },
   content: {
+    alignSelf: 'center',
     gap: 14,
+    maxWidth: MAX_WIDTH,
+    width: '100%',
     padding: 16,
     paddingBottom: 48,
   },
