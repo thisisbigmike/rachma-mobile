@@ -3,6 +3,9 @@ import { PropsWithChildren } from 'react'
 import { NetworkProvider } from '@/features/network/network-provider'
 import { SeekerWalletProvider } from '@/components/seeker-wallet-provider'
 import { AppConfig } from '@/constants/app-config'
+import { JournalProvider } from '@/features/journal/journal-provider'
+import { WatchBridge } from '@/features/live/watch-bridge'
+import { SessionProvider } from '@/features/session/session-provider'
 
 const queryClient = new QueryClient()
 export function AppProviders({ children }: PropsWithChildren) {
@@ -12,7 +15,12 @@ export function AppProviders({ children }: PropsWithChildren) {
         networks={AppConfig.networks}
         render={({ selectedNetwork }) => (
           <SeekerWalletProvider cluster={selectedNetwork} identity={AppConfig.identity}>
-            {children}
+            <SessionProvider>
+              <JournalProvider>
+                <WatchBridge />
+                {children}
+              </JournalProvider>
+            </SessionProvider>
           </SeekerWalletProvider>
         )}
       />

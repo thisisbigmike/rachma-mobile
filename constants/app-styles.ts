@@ -1,30 +1,107 @@
 import { StyleSheet } from 'react-native'
 
+// Rachma's Crimson Depth design system, dark theme: obsidian ground, pearl ink,
+// warm sand and deep crimson. Colour arrives only as solid blocks and filled
+// pills: sand for gains and "ok", crimson for losses and "bad". Crimson is never
+// text on obsidian (it fails contrast), so brand text is sand.
+export const colors = {
+  background: '#161616',
+  card: '#1f1f1f',
+  cardRaised: '#292929',
+  border: '#2e2e2e',
+  borderStrong: 'rgba(242, 241, 237, 0.28)',
+  text: '#f2f1ed',
+  muted: '#a8a49d',
+  faint: '#8f8b84',
+  // sand: gains, "ok" pills, brand text and focus
+  accent: '#b38f6f',
+  onAccent: '#161616',
+  // crimson: primary buttons, losses and "bad" pills
+  brand: '#710014',
+  brandHover: '#8a0019',
+  onBrand: '#f2f1ed',
+}
+
+// Crimson Depth radii: inputs and buttons, cards, panels.
+export const radius = { control: 8, card: 16, panel: 24, pill: 999 }
+
+// One family, Inter, as on rachma: headings at 600, data in tabular figures.
+// Bundled so the app reads the same on every phone. Android picks a weight by
+// family name, not by fontWeight.
+export const fonts = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  bold: 'Inter_600SemiBold',
+  mono: 'Inter_500Medium',
+  monoBold: 'Inter_600SemiBold',
+}
+
 export const appStyles = StyleSheet.create({
-  card: {
-    backgroundColor: '#ffffff',
-    borderColor: '#d1d1d1',
-    borderRadius: 2,
-    borderWidth: 1,
-    elevation: 1,
-    padding: 4,
-  },
   screen: {
+    backgroundColor: colors.background,
     flex: 1,
-    gap: 16,
-    paddingHorizontal: 8,
+  },
+  content: {
+    gap: 14,
+    padding: 16,
+    paddingBottom: 48,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    gap: 12,
+    padding: 20,
   },
   stack: {
     gap: 8,
   },
-  textDanger: {
-    color: '#b3261e',
-  },
-  textSuccess: {
-    color: '#1b6b30',
+  row: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+    justifyContent: 'space-between',
   },
   title: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    color: colors.text,
+    fontSize: 24,
+    fontFamily: fonts.semibold,
+    letterSpacing: -0.3,
+  },
+  heading: {
+    color: colors.text,
+    fontSize: 16,
+    fontFamily: fonts.semibold,
+  },
+  label: {
+    color: colors.muted,
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
+  text: {
+    color: colors.text,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+  },
+  muted: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  num: {
+    fontFamily: fonts.mono,
+    fontVariant: ['tabular-nums'],
+  },
+  // Error text stays pearl: crimson can't be read on obsidian.
+  textDanger: {
+    color: colors.text,
+  },
+  textSuccess: {
+    color: colors.accent,
   },
 })

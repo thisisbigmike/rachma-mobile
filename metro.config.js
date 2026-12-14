@@ -9,4 +9,7 @@ config.cacheStores = ({ FileStore }) => [
   new FileStore({ root: path.join(__dirname, 'node_modules', '.cache', 'metro') }),
 ]
 
+// The API in server/ is a separate Node project with its own dependencies; keep it out of the app bundle.
+config.resolver.blockList = [new RegExp(`^${path.join(__dirname, 'server').replace(/[/\\]/g, '[/\\\\]')}[/\\\\].*`)]
+
 module.exports = config

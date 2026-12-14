@@ -1,15 +1,49 @@
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, useFonts } from '@expo-google-fonts/inter'
 import { Stack } from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
+import { useEffect } from 'react'
 import 'react-native-reanimated'
 import { AppProviders } from '@/components/app-providers'
+import { colors, fonts } from '@/constants/app-styles'
+import { BRAND } from '@/constants/brand'
+
+// Keep the splash screen up until the fonts are ready, so text never jumps.
+SplashScreen.preventAutoHideAsync().catch(() => undefined)
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+  })
+  const ready = fontsLoaded || !!fontError
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => undefined)
+  }, [ready])
+
+  if (!ready) return null
   return (
     <AppProviders>
-      <Stack>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack
+        screenOptions={{
+          animation: 'slide_from_right',
+          contentStyle: { backgroundColor: colors.background },
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: colors.background },
+          headerTintColor: colors.text,
+          headerTitleStyle: { fontFamily: fonts.semibold },
+        }}
+      >
+        <Stack.Screen name="index" options={{ animation: 'fade', headerShown: false }} />
+        <Stack.Screen
+          name="report"
+          options={{ animation: 'fade_from_bottom', headerBackVisible: false, title: BRAND.name }}
+        />
+        <Stack.Screen name="activity" options={{ title: 'Transactions' }} />
       </Stack>
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
     </AppProviders>
   )
 }

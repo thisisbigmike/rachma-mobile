@@ -1,0 +1,146 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import * as BackgroundTask from 'expo-background-task'
+import * as Notifications from 'expo-notifications'
+import * as TaskManager from 'expo-task-manager'
+import { AppConfig } from '@/constants/app-config'
+import type { History } from '@/features/history/history-types'
+import { buysIn, loadAsked, loadJournal, markAsked } from '@/features/journal/journal-store'
+import { movedEnough, whatMoved, withUnrealized } from '@/features/live/live-engine'
+import type { Holdings } from '@/features/live/live-types'
+import { summarize } from '@/features/pnl/pnl-engine'
+import { storedSession, type Session } from '@/features/session/session-provider'
+import { updateWidget } from '@/features/widget/update-widget'
+import { snapshotOf } from '@/features/widget/widget-snapshot'
+import { formatAmount, formatUsd } from '@/utils/format-usd'
+
+// The background watcher. About every 15 minutes (Android decides exactly when)
+// it refreshes the widget, tells the user when a holding moved a lot and why,
+// and asks "why did you buy?" after new buys, with one-tap answers.
+
+export const WATCH_TASK = 'holdings-watch'
+export const WHY_CATEGORY = 'why-did-you-buy'
+// Android shows at most three buttons on a notification; the app has the rest.
+export const QUICK_REASONS = ['Chart', 'Tip', 'FOMO'] as const
+
+export type WatchSettings = { alerts: boolean; thresholdPct: number }
+const SETTINGS_KEY = 'watch.settings'
+const ALERTED_KEY = 'watch.alerted'
+const ALERT_GAP_MS = 6 * 60 * 60 * 1000
+const ASK_WINDOW_S = 3 * 24 * 60 * 60
+
+export async function loadSettings(): Promise<WatchSettings> {
+  try {
+    return { alerts: false, thresholdPct: 10, ...JSON.parse((await AsyncStorage.getItem(SETTINGS_KEY)) ?? '{}') }
+  } catch {
+    return { alerts: false, thresholdPct: 10 }
+  }
+}
+
+async function get<T>(path: string, session: Session): Promise<T> {
+  const res = await fetch(AppConfig.apiUrl + path, { headers: { authorization: `Bearer ${session.token}` } })
+  if (!res.ok) throw new Error(`${path} returned ${res.status}`)
+  return (await res.json()) as T
+}
+
+const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`
+
+// One pass of the watcher. Also run when the app opens, so nothing waits 15 minutes.
+export async function checkOnce(): Promise<void> {
+  const session = await storedSession()
+  if (!session) return
+  const settings = await loadSettings()
+  const [holdings, history] = await Promise.all([
+    get<Holdings>('/holdings', session),
+    get<History>('/history', session).catch(() => null),
+  ])
+  const positions = history ? summarize(history.events, new Date().getUTCFullYear()).positions : []
+  const live = withUnrealized(holdings.holdings, positions)
+  await updateWidget(snapshotOf(live))
+  if (!settings.alerts) return
+
+  // Moves: at most one alert per token every six hours.
+  const alerted = JSON.parse((await AsyncStorage.getItem(ALERTED_KEY)) ?? '{}') as Record<string, number>
+  for (const h of holdings.holdings) {
+    if (!movedEnough(h, settings.thresholdPct) || Date.now() - (alerted[h.mint] ?? 0) < ALERT_GAP_MS) continue
+    const lines = whatMoved(h)
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: `${h.symbol} ${signed(h.change24h ?? h.change1h ?? 0)} · ${formatUsd(h.valueUsd)} held`,
+        body: lines.length ? lines.join(' · ') : 'Open to see what moved it.',
+        data: { mint: h.mint, screen: 'now' },
+      },
+      trigger: { channelId: 'moves' },
+    })
+    alerted[h.mint] = Date.now()
+  }
+  await AsyncStorage.setItem(ALERTED_KEY, JSON.stringify(alerted))
+
+  // New buys: ask why, once each, for buys from the last three days.
+  if (!history) return
+  const journal = await loadJournal(session.address)
+  const asked = new Set(await loadAsked(session.address))
+  const fresh = buysIn(history.events)
+    .filter((b) => b.timestamp > Date.now() / 1000 - ASK_WINDOW_S && !journal[b.signature] && !asked.has(b.signature))
+    .slice(0, 3)
+  for (const b of fresh) {
+    const symbol = history.tokens[b.mint]?.symbol ?? 'a token'
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: `You bought ${formatAmount(b.amount)} ${symbol}${b.usd === null ? '' : ` (${formatUsd(b.usd)})`}`,
+        body: 'Why? Tag it now and see later which reasons make you money.',
+        categoryIdentifier: WHY_CATEGORY,
+        data: { signature: b.signature, screen: 'journal' },
+      },
+      trigger: { channelId: 'journal' },
+    })
+  }
+  await markAsked(
+    session.address,
+    fresh.map((b) => b.signature),
+  )
+}
+
+TaskManager.defineTask(WATCH_TASK, async () => {
+  try {
+    await checkOnce()
+    return BackgroundTask.BackgroundTaskResult.Success
+  } catch {
+    return BackgroundTask.BackgroundTaskResult.Failed
+  }
+})
+
+// Channels and the reply buttons. Safe to call on every launch.
+export async function setUpNotifications(): Promise<void> {
+  await Notifications.setNotificationChannelAsync('moves', {
+    name: 'Big moves in your holdings',
+    importance: Notifications.AndroidImportance.HIGH,
+    lightColor: '#b38f6f',
+  })
+  await Notifications.setNotificationChannelAsync('journal', {
+    name: 'Why did you buy?',
+    importance: Notifications.AndroidImportance.DEFAULT,
+    lightColor: '#b38f6f',
+  })
+  await Notifications.setNotificationCategoryAsync(
+    WHY_CATEGORY,
+    QUICK_REASONS.map((r) => ({ identifier: r, buttonTitle: r, options: { opensAppToForeground: true } })),
+  )
+}
+
+// Turns alerts on (asking for notification permission) or off, and keeps the
+// watcher scheduled either way so the widget stays fresh.
+export async function setAlerts(settings: WatchSettings): Promise<boolean> {
+  if (settings.alerts) {
+    const { granted } = await Notifications.requestPermissionsAsync()
+    if (!granted) return false
+  }
+  await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+  await ensureWatching()
+  return true
+}
+
+export async function ensureWatching(): Promise<void> {
+  if (!(await TaskManager.isTaskRegisteredAsync(WATCH_TASK))) {
+    await BackgroundTask.registerTaskAsync(WATCH_TASK, { minimumInterval: 15 })
+  }
+}

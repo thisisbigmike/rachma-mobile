@@ -1,0 +1,43 @@
+import * as Notifications from 'expo-notifications'
+import { router } from 'expo-router'
+import { useEffect } from 'react'
+import { useJournal } from '@/features/journal/journal-provider'
+import { REASONS, type Reason } from '@/features/pnl/pnl-engine'
+import { useSession } from '@/features/session/session-provider'
+import { checkOnce, ensureWatching, setUpNotifications } from '@/features/live/watcher'
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+})
+
+const isReason = (x: string): x is Reason => (REASONS as readonly string[]).includes(x)
+
+// Connects the background watcher to the open app: sets up notification
+// channels, keeps the watcher scheduled, runs one check on open, and answers
+// taps on notifications (a reason button tags the buy; the body opens its tab).
+export function WatchBridge() {
+  const signedIn = !!useSession().session
+  const { tag } = useJournal()
+
+  useEffect(() => {
+    if (!signedIn) return
+    void setUpNotifications()
+      .then(ensureWatching)
+      .then(checkOnce)
+      .catch(() => undefined)
+  }, [signedIn])
+
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response.notification.request.content.data as { signature?: string; screen?: string }
+      const action = response.actionIdentifier
+      if (data.signature && isReason(action)) void tag(data.signature, action)
+      if (data.screen === 'journal' || data.screen === 'now') {
+        router.navigate({ pathname: '/report', params: { screen: data.screen } })
+      }
+    })
+    return () => sub.remove()
+  }, [tag])
+
+  return null
+}
