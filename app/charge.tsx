@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import * as Notifications from 'expo-notifications'
-import { Redirect } from 'expo-router'
+import { Redirect, router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Linking, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
@@ -9,12 +9,15 @@ import { Appear, haptic, PressableScale } from '@/components/motion'
 import { Button, Card, DataByCoinGecko } from '@/components/ui'
 import { appStyles, colors, fonts, MAX_WIDTH, radius } from '@/constants/app-styles'
 import { startTapToPay } from '@/features/pay/hce'
+import { recordEntry, removeEntry } from '@/features/pay/ledger'
+import { usePaymentSignal } from '@/features/pay/live-signal'
 import { nfcAvailable } from '@/features/pay/nfc'
 import { forgetCharge, rememberCharge, settleCharge } from '@/features/pay/open-charges'
 import { chargeStatus, createCharge, FIAT_SYMBOL, formatFiat, getRates, type Charge, type Fiat } from '@/features/pay/pay-api'
 import { ensureWatching, setUpNotifications } from '@/features/live/watcher'
 import { useSession } from '@/features/session/session-provider'
 import { formatError } from '@/utils/format-error'
+import { whileAway } from '@/features/lock/away'
 import { useAppSettings } from '@/features/settings/settings-provider'
 
 // The merchant's side: price a sale in local money, show it as a Solana Pay
@@ -35,7 +38,23 @@ export default function ChargeScreen() {
       haptic('success')
       // Kept so the merchant hears about the payment even after leaving this screen.
       void rememberCharge(c, shop || undefined)
-      void Notifications.requestPermissionsAsync()
+      void recordEntry(c.merchant, {
+        reference: c.reference,
+        side: 'received',
+        status: 'waiting',
+        fiat: c.fiat,
+        fiatAmount: c.fiatAmount,
+        priceText: null,
+        usdc: c.usdc,
+        label: shop || null,
+        counterparty: null,
+        paidWith: null,
+        rate: c.rate,
+        signature: null,
+        createdAt: Date.now(),
+        paidAt: null,
+      })
+      void whileAway(() => Notifications.requestPermissionsAsync())
         .then(setUpNotifications)
         .then(ensureWatching)
         .catch(() => undefined)
@@ -53,6 +72,7 @@ export default function ChargeScreen() {
       {charge ? (
         <ChargeCode charge={charge} onNew={() => {
           void forgetCharge(charge.reference)
+          void removeEntry(charge.merchant, charge.reference)
           setCharge(null)
           setAmount('')
         }} />
@@ -142,10 +162,13 @@ function ChargeCode({ charge, onNew }: { charge: Charge; onNew: () => void }) {
   const status = useQuery({
     queryKey: ['pay-status', charge.reference],
     queryFn: () => chargeStatus(session!, charge.reference),
-    refetchInterval: (q) => (q.state.data?.paid ? false : 3000),
+    refetchInterval: (q) => (q.state.data?.paid ? false : 2000),
     refetchIntervalInBackground: true,
   })
   const paid = !!status.data?.paid
+  // The chain tells us first; the server check then confirms it's to this merchant.
+  const { refetch } = status
+  usePaymentSignal(charge.reference, !paid, () => void refetch())
 
   const [tapped, setTapped] = useState(false)
   const [tapError, setTapError] = useState<string | null>(null)
@@ -155,8 +178,8 @@ function ChargeCode({ charge, onNew }: { charge: Charge; onNew: () => void }) {
   useEffect(() => {
     if (!paid) return
     haptic('success')
-    void settleCharge(charge.reference, status.data?.signature ?? null)
-  }, [paid, charge.reference, status.data?.signature])
+    void settleCharge(charge.merchant, charge.reference, status.data?.signature ?? null)
+  }, [paid, charge.merchant, charge.reference, status.data?.signature])
   // While the code is up, this phone also acts as an NFC tag: another phone or
   // a POS terminal can tap it to read the charge.
   useEffect(() => {
@@ -221,6 +244,7 @@ function ChargeCode({ charge, onNew }: { charge: Charge; onNew: () => void }) {
           {tapError ? <Text style={appStyles.muted}>NFC tap isn’t available on this phone, so customers scan the code.</Text> : null}
         </View>
       ) : null}
+      {paid ? <Button title="View receipt" variant="secondary" onPress={() => router.push({ pathname: '/receipt', params: { ref: charge.reference } })} /> : null}
       <Button title={paid ? 'New charge' : 'Cancel and start over'} variant={paid ? 'primary' : 'secondary'} onPress={onNew} />
       <Text style={[appStyles.muted, { color: colors.faint, textAlign: 'center' }]}>
         Priced at {formatFiat(charge.fiat, charge.rate)} per USDC. Any Solana Pay wallet can pay it too.

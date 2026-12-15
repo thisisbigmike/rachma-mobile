@@ -5,9 +5,9 @@ import type { Fiat } from '@/features/pay/pay-api'
 // The app's own settings, kept on the phone: the local currency shown next to
 // dollar amounts and used for new charges, and whether the tour was seen.
 
-export type AppSettings = { fiat: Fiat; toured: boolean; hideBalance: boolean }
+export type AppSettings = { fiat: Fiat; toured: boolean; hideBalance: boolean; appLock: boolean }
 const KEY = 'app.settings'
-const DEFAULTS: AppSettings = { fiat: 'ngn', toured: false, hideBalance: false }
+const DEFAULTS: AppSettings = { fiat: 'ngn', toured: false, hideBalance: false, appLock: true }
 
 type Value = { settings: AppSettings; ready: boolean; update: (patch: Partial<AppSettings>) => Promise<void> }
 const SettingsContext = createContext<Value>({ settings: DEFAULTS, ready: false, update: async () => undefined })

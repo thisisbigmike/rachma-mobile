@@ -2,7 +2,7 @@
   "expo": {
     "name": "Rachma",
     "slug": "rachma",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "rachma",
@@ -27,7 +27,7 @@
         "android.permission.CAMERA",
         "android.permission.NFC"
       ],
-      "versionCode": 3
+      "versionCode": 4
     },
     "web": {
       "output": "static",
@@ -62,13 +62,28 @@
       [
         "expo-notifications",
         {
-          "color": "#b38f6f"
+          "color": "#b38f6f",
+          "sounds": [
+            "./assets/sounds/payment.wav"
+          ]
         }
       ],
       [
         "react-native-android-widget",
         {
           "widgets": [
+            {
+              "name": "Quick",
+              "label": "Quick pay",
+              "description": "Your balance and one tap to scan, tap to pay, charge or receive.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/images/quick-widget-preview.png"
+            },
             {
               "name": "Pnl",
               "label": "P&L today",
@@ -80,6 +95,18 @@
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 1800000,
               "previewImage": "./assets/images/widget-preview.png"
+            },
+            {
+              "name": "Sales",
+              "label": "Sales today",
+              "description": "Today's takings in your own money and USDC, with a Charge button.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/images/sales-widget-preview.png"
             }
           ]
         }
@@ -93,7 +120,13 @@
         }
       ],
       "react-native-nfc-manager",
-      "./plugins/with-hce"
+      "./plugins/with-hce",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Rachma uses Face ID to unlock the app."
+        }
+      ]
     ],
     "experiments": {
       "reactCompiler": true,

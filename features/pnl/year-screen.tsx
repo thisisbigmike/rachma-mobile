@@ -19,6 +19,7 @@ import { symbolOf, toCsv, toHtml } from '@/features/pnl/pnl-export'
 import { recordInstruction, sha256Hex } from '@/features/record/record-report'
 import { useSession } from '@/features/session/session-provider'
 import { formatError } from '@/utils/format-error'
+import { whileAway } from '@/features/lock/away'
 import { formatGain, formatUsd } from '@/utils/format-usd'
 
 const THIS_YEAR = new Date().getUTCFullYear()
@@ -48,14 +49,14 @@ export function YearScreen({ tab }: { tab: 'year' | 'journal' }) {
   async function share(name: string, contents: string, mimeType: string) {
     const file = new File(Paths.cache, name)
     file.write(contents)
-    await Sharing.shareAsync(file.uri, { mimeType })
+    await whileAway(() => Sharing.shareAsync(file.uri, { mimeType }))
   }
 
   async function exportPdf() {
     const csv = toCsv(history.data!, year)
     const hash = record?.year === year && record.hash === sha256Hex(csv) ? record.hash : undefined
     const { uri } = await Print.printToFileAsync({ html: toHtml(history.data!, year, hash) })
-    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' })
+    await whileAway(() => Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' }))
   }
 
   async function recordOnSolana() {

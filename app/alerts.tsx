@@ -11,6 +11,7 @@ import { ensureWatching, setUpNotifications } from '@/features/live/watcher'
 import { api, useSession } from '@/features/session/session-provider'
 import { loadWatchlist, saveWatchlist, type Reading, type Rule, type WatchItem } from '@/features/watch/watch-store'
 import { formatError } from '@/utils/format-error'
+import { whileAway } from '@/features/lock/away'
 import { formatUsd } from '@/utils/format-usd'
 
 type Found = { mint: string; symbol: string; name: string; image: string | null; priceUsd: number | null; liquidityUsd: number | null }
@@ -67,7 +68,7 @@ export default function AlertsScreen() {
     setQuery('')
     setOpen(t.mint)
     // Alerts need notifications on, and the watcher running.
-    await Notifications.requestPermissionsAsync().catch(() => undefined)
+    await whileAway(() => Notifications.requestPermissionsAsync()).catch(() => undefined)
     await setUpNotifications().catch(() => undefined)
     await ensureWatching().catch(() => undefined)
   }

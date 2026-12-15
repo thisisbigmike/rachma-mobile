@@ -3,7 +3,9 @@ import { api, type Session } from '@/features/session/session-provider'
 // The API's pay endpoints. The merchant and the customer are both the
 // signed-in wallet on their own phone.
 
-export type Fiat = 'ngn' | 'usd' | 'kes' | 'ghs' | 'zar' | 'eur' | 'gbp' | 'inr' | 'brl' | 'php' | 'idr' | 'mxn'
+import type { Fiat } from '@/features/pay/fiat'
+
+export type { Fiat }
 // What one USDC costs to buy, and fetches when sold, in local money.
 export type LocalRate = { buy: number; sell: number }
 export type Rates = { fiats: Fiat[]; rates: Record<Fiat, number>; local: Record<Fiat, LocalRate> }
@@ -41,8 +43,4 @@ export const payOptions = (s: Session, usdcRaw: string) =>
 export const buildPayment = (s: Session, body: { merchant: string; reference: string; usdcRaw: string; inputMint: string }) =>
   api<{ transaction: string }>('/pay/build', { method: 'POST', headers: auth(s), body: JSON.stringify(body) })
 
-export const FIAT_SYMBOL: Record<Fiat, string> = {
-  ngn: '₦', usd: '$', kes: 'KSh ', ghs: 'GH₵', zar: 'R', eur: '€', gbp: '£', inr: '₹', brl: 'R$', php: '₱', idr: 'Rp', mxn: 'MX$',
-}
-export const formatFiat = (fiat: Fiat, n: number) =>
-  `${FIAT_SYMBOL[fiat]}${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`
+export { FIAT_SYMBOL, formatFiat } from '@/features/pay/fiat'

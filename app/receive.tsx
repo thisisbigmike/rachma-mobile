@@ -7,6 +7,7 @@ import QRCode from 'react-native-qrcode-svg'
 import { Appear, haptic } from '@/components/motion'
 import { Button } from '@/components/ui'
 import { appStyles, colors, fonts, MAX_WIDTH, radius } from '@/constants/app-styles'
+import { whileAway } from '@/features/lock/away'
 import { useSession } from '@/features/session/session-provider'
 
 // Receive: the wallet's address to copy, share or scan, for crypto sent from
@@ -45,7 +46,7 @@ export default function ReceiveScreen() {
       </Appear>
       <Appear index={2} style={{ gap: 10 }}>
         <Button title={copied ? 'Copied' : 'Copy address'} onPress={copy} />
-        <Button title="Share address" variant="secondary" onPress={() => Share.share({ message: address })} />
+        <Button title="Share address" variant="secondary" onPress={() => whileAway(() => Share.share({ message: address }))} />
       </Appear>
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
         <Feather name="shield" size={14} color={colors.faint} />

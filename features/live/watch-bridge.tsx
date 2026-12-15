@@ -7,7 +7,13 @@ import { useSession } from '@/features/session/session-provider'
 import { checkOnce, ensureWatching, setUpNotifications } from '@/features/live/watcher'
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+  // With the app open, only a payment rings: the merchant may be serving and not looking.
+  handleNotification: async (n) => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: (n.request.content.data as { kind?: string } | undefined)?.kind === 'payment',
+    shouldSetBadge: false,
+  }),
 })
 
 const isReason = (x: string): x is Reason => (REASONS as readonly string[]).includes(x)

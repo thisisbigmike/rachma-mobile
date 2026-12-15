@@ -8,12 +8,13 @@ import { buysIn, loadAsked, loadJournal, markAsked } from '@/features/journal/jo
 import { movedEnough, whatMoved, withUnrealized } from '@/features/live/live-engine'
 import type { Holdings } from '@/features/live/live-types'
 import { chargeStatus } from '@/features/pay/pay-api'
-import { checkOpenCharges } from '@/features/pay/open-charges'
+import { checkOpenCharges, PAYMENT_SOUND, PAYMENTS_CHANNEL } from '@/features/pay/open-charges'
 import { summarize } from '@/features/pnl/pnl-engine'
 import { storedSession, type Session } from '@/features/session/session-provider'
 import { updateWidget } from '@/features/widget/update-widget'
 import { due, hasHolderRule, loadWatchlist, saveWatchlist, type Reading } from '@/features/watch/watch-store'
 import { snapshotOf } from '@/features/widget/widget-snapshot'
+import { whileAway } from '@/features/lock/away'
 import { formatAmount, formatUsd } from '@/utils/format-usd'
 
 // The background watcher. About every 15 minutes (Android decides exactly when)
@@ -141,10 +142,15 @@ TaskManager.defineTask(WATCH_TASK, async () => {
 
 // Channels and the reply buttons. Safe to call on every launch.
 export async function setUpNotifications(): Promise<void> {
-  await Notifications.setNotificationChannelAsync('payments', {
+  // Android fixes a channel's sound when it's created, so the chime has its own
+  // channel and the first, silent one is removed.
+  await Notifications.deleteNotificationChannelAsync('payments').catch(() => undefined)
+  await Notifications.setNotificationChannelAsync(PAYMENTS_CHANNEL, {
     name: 'Payments received',
     importance: Notifications.AndroidImportance.MAX,
     lightColor: '#b38f6f',
+    sound: PAYMENT_SOUND,
+    vibrationPattern: [0, 120, 80, 220],
   })
   await Notifications.setNotificationChannelAsync('moves', {
     name: 'Big moves in your holdings',
@@ -171,7 +177,7 @@ export async function setUpNotifications(): Promise<void> {
 // watcher scheduled either way so the widget stays fresh.
 export async function setAlerts(settings: WatchSettings): Promise<boolean> {
   if (settings.alerts) {
-    const { granted } = await Notifications.requestPermissionsAsync()
+    const { granted } = await whileAway(() => Notifications.requestPermissionsAsync())
     if (!granted) return false
   }
   await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))

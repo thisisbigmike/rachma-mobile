@@ -2,11 +2,12 @@ import { Feather } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import type { ReactNode } from 'react'
-import { Linking, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { haptic, PressableScale } from '@/components/motion'
 import { appStyles, colors, fonts, radius, TAB_BAR_SPACE } from '@/constants/app-styles'
 import { AlertsCard } from '@/features/live/now-view'
+import { testPaymentNotification } from '@/features/pay/open-charges'
 import { FIAT_SYMBOL, type Fiat } from '@/features/pay/pay-api'
 import { useSession } from '@/features/session/session-provider'
 import { useAppSettings } from '@/features/settings/settings-provider'
@@ -72,11 +73,40 @@ export default function SettingsScreen() {
           </View>
         </Section>
 
+        <Section title="Security">
+          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 14, minHeight: 54, paddingHorizontal: 16 }}>
+            <Feather name="lock" size={18} color={colors.muted} />
+            <View style={{ flex: 1, paddingVertical: 10 }}>
+              <Text style={appStyles.text}>App lock</Text>
+              <Text style={[appStyles.muted, { fontSize: 13 }]}>Fingerprint, face or phone PIN each time you come back to the app.</Text>
+            </View>
+            <Switch
+              value={settings.appLock}
+              onValueChange={(v) => {
+                haptic('selection')
+                void update({ appLock: v })
+              }}
+              trackColor={{ false: colors.cardRaised, true: colors.accent }}
+              thumbColor={colors.text}
+              accessibilityLabel="App lock"
+            />
+          </View>
+        </Section>
+
+        <Section title="Notifications">
+          <Row
+            icon="volume-2"
+            label="Play the payment sound"
+            onPress={() => {
+              void testPaymentNotification().catch(() => undefined)
+            }}
+          />
+        </Section>
+
         <AlertsCard />
 
         <Section title="Help">
           <Row icon="compass" label="Show the tour again" onPress={() => router.push('/onboarding')} />
-          <Row icon="github" label="Source code" onPress={() => void Linking.openURL('https://github.com/thisisbigmike/rachma-mobile')} />
         </Section>
 
         <Section title="About">

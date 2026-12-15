@@ -43,6 +43,8 @@ export default function RootLayout() {
         <Stack.Screen name="activity" options={{ title: 'Transactions' }} />
         <Stack.Screen name="charge" options={{ title: 'Charge' }} />
         <Stack.Screen name="pay" options={{ title: 'Pay' }} />
+        <Stack.Screen name="ledger" options={{ title: 'Ledger' }} />
+        <Stack.Screen name="receipt" options={{ title: 'Receipt' }} />
       </Stack>
       <StatusBar style="light" />
     </AppProviders>

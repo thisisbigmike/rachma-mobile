@@ -41,6 +41,15 @@ export async function saveSnapshot(snapshot: WidgetSnapshot): Promise<void> {
   await AsyncStorage.setItem(KEY, JSON.stringify(snapshot)).catch(() => undefined)
 }
 
+// The app's "hide balance" setting, which the Quick widget follows too.
+export async function balanceHidden(): Promise<boolean> {
+  try {
+    return !!(JSON.parse((await AsyncStorage.getItem('app.settings')) ?? '{}') as { hideBalance?: boolean }).hideBalance
+  } catch {
+    return false
+  }
+}
+
 export async function loadSnapshot(): Promise<WidgetSnapshot | null> {
   try {
     const raw = await AsyncStorage.getItem(KEY)

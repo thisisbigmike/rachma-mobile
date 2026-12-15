@@ -7,7 +7,7 @@ import Svg, { G, Path, Rect } from 'react-native-svg'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Appear, haptic } from '@/components/motion'
 import { appStyles, colors, fonts, MAX_WIDTH, radius, sideInset } from '@/constants/app-styles'
-import { BRAND } from '@/constants/brand'
+import { BRAND, MARK } from '@/constants/brand'
 import { useSession } from '@/features/session/session-provider'
 import { useAppSettings } from '@/features/settings/settings-provider'
 import { formatError } from '@/utils/format-error'
@@ -20,7 +20,6 @@ const FEATURES: [keyof typeof Feather.glyphMap, string, string][] = [
 ]
 
 // The Rachma mark: an R with a dot, pearl on crimson.
-const MARK = 'M60 36H100V220H60Z M60 36H140A56 56 0 0 1 140 148H60Z M112 92A22 22 0 1 0 156 92A22 22 0 1 0 112 92Z M128.1 119.9L190.1 181.9L161.9 210.1L99.9 148.1Z M158 204A26 26 0 1 1 210 204A26 26 0 1 1 158 204Z'
 
 export default function WelcomeScreen() {
   const { width } = useWindowDimensions()

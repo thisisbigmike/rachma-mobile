@@ -1,8 +1,8 @@
 import { Feather } from '@expo/vector-icons'
 import * as Clipboard from 'expo-clipboard'
 import { useQuery } from '@tanstack/react-query'
-import { router } from 'expo-router'
-import { useEffect, useMemo, useState } from 'react'
+import { router, useFocusEffect } from 'expo-router'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Appear, CountUp, haptic, PressableScale, Skeleton } from '@/components/motion'
@@ -12,12 +12,14 @@ import { useHistory } from '@/features/history/use-history'
 import { withUnrealized } from '@/features/live/live-engine'
 import { HoldingRow } from '@/features/live/now-view'
 import { useHoldings } from '@/features/live/use-holdings'
+import { loadLedger } from '@/features/pay/ledger'
+import { LedgerRow } from '@/features/pay/ledger-row'
 import { nfcAvailable } from '@/features/pay/nfc'
 import { formatFiat, getRates } from '@/features/pay/pay-api'
 import { summarize } from '@/features/pnl/pnl-engine'
 import { useSession } from '@/features/session/session-provider'
 import { useAppSettings } from '@/features/settings/settings-provider'
-import { updateWidget } from '@/features/widget/update-widget'
+import { updateQuickWidget, updateSalesWidget, updateWidget } from '@/features/widget/update-widget'
 import { snapshotOf } from '@/features/widget/widget-snapshot'
 import { ellipsify } from '@/utils/ellipsify'
 import { formatError } from '@/utils/format-error'
@@ -40,6 +42,17 @@ export default function HomeScreen() {
   const holdings = useHoldings()
   const history = useHistory()
   const rates = useQuery({ queryKey: ['pay-rates'], queryFn: () => getRates(session!), enabled: !!session, staleTime: 60_000 })
+  // The latest Rachma payments, recounted whenever Home comes back into view.
+  const ledger = useQuery({ queryKey: ['ledger', session?.address], queryFn: () => loadLedger(session!.address), enabled: !!session })
+  const { refetch: refetchLedger } = ledger
+  useFocusEffect(
+    useCallback(() => {
+      void refetchLedger()
+    }, [refetchLedger]),
+  )
+  useEffect(() => {
+    if (session) void updateSalesWidget(session.address)
+  }, [session, ledger.data])
   const [nfc, setNfc] = useState(false)
   useEffect(() => {
     void nfcAvailable().then(setNfc)
@@ -51,6 +64,10 @@ export default function HomeScreen() {
   useEffect(() => {
     if (snapshot) void updateWidget(snapshot)
   }, [snapshot])
+  // The Quick widget hides the balance whenever Home does.
+  useEffect(() => {
+    void updateQuickWidget(snapshot, hidden)
+  }, [snapshot, hidden])
 
   if (!session) return null
   const value = live?.value ?? 0
@@ -157,6 +174,25 @@ export default function HomeScreen() {
         </Appear>
 
         <Appear index={2}>
+          <Card style={{ gap: 4, paddingBottom: 8, paddingHorizontal: 0 }}>
+            <View style={[appStyles.row, { paddingBottom: 4, paddingHorizontal: 20 }]}>
+              <Text style={appStyles.heading}>Payments</Text>
+              <PressableScale onPress={() => router.push('/ledger')} hitSlop={10}>
+                <Text style={{ color: colors.accent, fontFamily: fonts.medium, fontSize: 14 }}>Ledger ›</Text>
+              </PressableScale>
+            </View>
+            {ledger.data?.length ? (
+              ledger.data.slice(0, 3).map((e, i) => <LedgerRow key={e.reference} entry={e} first={i === 0} />)
+            ) : (
+              <Text style={[appStyles.muted, { paddingBottom: 8, paddingHorizontal: 20 }]}>Charges and payments show up here, each with a receipt.</Text>
+            )}
+            <PressableScale onPress={() => router.push('/activity')} style={{ paddingHorizontal: 20, paddingVertical: 8 }}>
+              <Text style={{ color: colors.muted, fontFamily: fonts.medium, fontSize: 14 }}>All wallet transactions ›</Text>
+            </PressableScale>
+          </Card>
+        </Appear>
+
+        <Appear index={3}>
           <Card>
             <View style={appStyles.row}>
               <Text style={appStyles.heading}>Tokens</Text>

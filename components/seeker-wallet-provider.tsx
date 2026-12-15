@@ -19,6 +19,7 @@ import {
 } from '@solana/kit'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Client, createDefaultClient, SolanaCluster } from '@wallet-ui/react-native-kit'
+import { whileAway } from '@/features/lock/away'
 import { createContext, PropsWithChildren, useContext, useMemo } from 'react'
 
 export interface SeekerWalletAccount {
@@ -87,7 +88,7 @@ export function SeekerWalletProvider({
       chain,
       client,
       async connect() {
-        const next = await (await seeker()).connect()
+        const next = await whileAway(async () => (await seeker()).connect())
         await setAuthorization(next)
         return toAccount(next)!
       },
@@ -107,24 +108,24 @@ export function SeekerWalletProvider({
           compileTransaction,
         )
         const payload = new Uint8Array(getTransactionEncoder().encode(transaction))
-        const [signature] = await (await seeker()).signAndSendTransactions([payload])
+        const [signature] = await whileAway(async () => (await seeker()).signAndSendTransactions([payload]))
         return getBase58Decoder().decode(signature)
       },
       async sendSerialized(base64) {
         connected()
         const payload = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
-        const [signature] = await (await seeker()).signAndSendTransactions([payload])
+        const [signature] = await whileAway(async () => (await seeker()).signAndSendTransactions([payload]))
         return getBase58Decoder().decode(signature)
       },
       async signIn(payload) {
         const client = await seeker()
-        const result = await client.signIn(payload)
+        const result = await whileAway(() => client.signIn(payload))
         await setAuthorization(await client.restore())
         return result
       },
       async signMessages(message) {
         const { address } = connected()
-        const [signed] = await (await seeker()).signMessages([address], [message])
+        const [signed] = await whileAway(async () => (await seeker()).signMessages([address], [message]))
         return signed
       },
     }

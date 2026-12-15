@@ -1,3 +1,7 @@
+'use no memo'
+// The widget library calls these as plain functions, outside React, so the
+// React Compiler must leave them alone.
+
 import { FlexWidget, TextWidget } from 'react-native-android-widget'
 import { BRAND } from '@/constants/brand'
 import type { WidgetSnapshot } from '@/features/widget/widget-snapshot'
@@ -18,7 +22,10 @@ export function PnlWidget({ snapshot }: { snapshot: WidgetSnapshot | null }) {
       clickAction="OPEN_APP"
       style={{
         backgroundColor: OBSIDIAN,
+        // A lighter edge, so the widget doesn't vanish into a dark wallpaper.
+        borderColor: '#3a3a3a',
         borderRadius: 24,
+        borderWidth: 1,
         flexDirection: 'column',
         height: 'match_parent',
         justifyContent: 'space-between',

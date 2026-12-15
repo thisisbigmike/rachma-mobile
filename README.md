@@ -4,7 +4,7 @@
 
 Rachma also shows what your trading really made: profit and loss by token, a home-screen widget, move alerts, and a trade journal with AI notes on your habits, written by a model reached through [Rachma's verified inference marketplace](https://github.com/thisisbigmike/rachma).
 
-**Download the APK:** [Rachma 1.1.1](https://github.com/thisisbigmike/rachma-mobile/releases/tag/v1.1.1). Sign in with any Mobile Wallet Adapter wallet; it's one signature and moves no funds.
+**Download the APK:** [Rachma 1.2.0](https://github.com/thisisbigmike/rachma-mobile/releases/tag/v1.2.0). Sign in with any Mobile Wallet Adapter wallet; it's one signature and moves no funds.
 
 The design follows Rachma's Crimson Depth design system: obsidian and pearl, with sand for gains and crimson for losses, in solid blocks and filled pills.
 
@@ -16,7 +16,12 @@ An Android app for the Solana Seeker, built with Expo and React Native from `npx
 2. **Scan or tap.** The customer scans the code with the camera, or switches to NFC and taps the merchant's phone, a POS or a tag. Only USDC transfer requests with a reference are accepted.
 3. **Pick a token.** For each token the customer holds that covers the charge, the API asks Jupiter for an exact-output quote (exactly the charged USDC out) and checks the token's pool depth from CoinGecko's on-chain data. Tokens with shallow pools, a payment that's large next to the pools, or more than 2% price impact are flagged, and the safest options are listed first.
 4. **Pay.** The API builds one versioned transaction: create the merchant's USDC account if needed, swap through Jupiter with the merchant's USDC account as the destination, and a memo naming the charge. It dry-runs the transaction on Solana before handing it over, so the customer is never asked to sign something that fails. Paying in USDC skips the swap. The customer's wallet signs and sends it; no funds pass through the API.
-5. **Paid.** The merchant's phone polls for a confirmed transaction to its USDC account carrying the charge's memo (or naming its reference, for other Solana Pay wallets), then shows "Paid" with a Solscan link.
+5. **Paid.** The merchant's phone hears the payment the moment Solana confirms it (a websocket subscription to transactions naming the charge's reference), then the API confirms a transaction to its USDC account carrying the charge's memo (or naming its reference, for other Solana Pay wallets). It shows "Paid", plays a "Payment received" chime, and books the sale. Polling every 2 seconds is the fallback. If the merchant left the screen or locked the phone, the background watcher checks open charges and still sends the notification.
+6. **Ledger and receipts.** Every charge you made and every code you paid is kept on the phone: shop, local price, USDC, rate, the token paid with and the transaction. The Ledger shows today's takings and all-time totals, filters by received or paid, and exports a CSV. Each entry opens a receipt that checks the payment on Solana and shares as a PDF. Home shows the latest three.
+
+Three home-screen widgets: **Quick pay** (your balance, hidden when you hide it in the app, and one tap to Scan, Tap, Charge or Receive), **Sales today** (today's takings in local money and USDC, the last sale and a Charge button) and **P&L today**.
+
+The app locks itself: opening it, or coming back to it after leaving, asks for the fingerprint, face or phone PIN (Settings → Security). The screen goes blank as the app leaves, so the app switcher never shows a balance. Signing in the wallet, permission prompts and the share sheet don't trigger it.
 
 Rachma's home screen works like a wallet: total balance in dollars (with a hide/show eye), your local-money value at the market sell rate, quick actions for Receive, Scan, Tap, Charge and Alerts, and big Charge and Pay buttons. A first-run tour explains each one.
 
@@ -31,7 +36,7 @@ Search any Solana token CoinGecko covers (on-chain pool search, ranked by liquid
 3. **Profit and loss by token.** Realized profit and loss, proceeds and cost for each calendar year, plus a breakdown by token. Cost is first in, first out per token, built from the whole history, so tokens bought in earlier years carry their real cost. Transfers in and out move tokens without counting as a sale.
 4. **Every transaction.** A list of the year's swaps and transfers, each with its USD value and where the price came from.
 5. **Now.** What the wallet holds right now, refreshed every minute: total value, today's change, unrealized profit and loss from your real cost, and what moved each token (price, volume, buyers and sellers in the last day).
-6. **Home-screen widget.** Holdings value, today's change and the biggest movers, refreshed by a background task about every 15 minutes.
+6. **P&L widget.** Holdings value, today's change and the biggest movers, refreshed by a background task about every 15 minutes.
 7. **Move alerts.** A notification when a holding moves 5, 10 or 20% in a day, saying what moved it.
 8. **Trade journal.** After each buy the app asks "why did you buy?", with one-tap answers right on the notification (Chart, Tip, FOMO) and more in the app. The Journal tab shows the profit and loss behind each reason.
 9. **AI notes.** The app sends the year's totals and the reasons (never the wallet or its transactions) to the API, which asks `gpt-oss-120b` (served by Groq) through Rachma for three plain notes on your habits. Rachma routes the call to the cheapest provider above a 90% reputation from its spot-checks, pays it per call in USDC over x402 when the gateway runs in paid mode, and returns a receipt signed by the provider. The API checks that signature, and that the receipt covers exactly the request it sent and the answer it got, before the app shows "Receipt signed by the provider".

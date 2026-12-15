@@ -1,19 +1,21 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Feather } from '@expo/vector-icons'
 import { CameraView, useCameraPermissions } from 'expo-camera'
-import { Redirect, useLocalSearchParams } from 'expo-router'
+import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Linking, ScrollView, Text, View } from 'react-native'
 import { Appear, haptic, PressableScale, Skeleton } from '@/components/motion'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { Button, Card, DataByCoinGecko, Segmented, TokenAvatar } from '@/components/ui'
 import { appStyles, colors, fonts, radius } from '@/constants/app-styles'
+import { recordEntry } from '@/features/pay/ledger'
 import { cancelNfc, nfcAvailable, readTag } from '@/features/pay/nfc'
 import { buildPayment, payOptions, type PayOption } from '@/features/pay/pay-api'
 import { parsePayRequest, type PayRequest } from '@/features/pay/solana-pay'
 import { useSession } from '@/features/session/session-provider'
 import { ellipsify } from '@/utils/ellipsify'
 import { formatError } from '@/utils/format-error'
+import { whileAway } from '@/features/lock/away'
 import { formatAmount, formatUsd } from '@/utils/format-usd'
 
 // The customer's side: scan a merchant's code (or tap their NFC tag), pick any
@@ -100,7 +102,7 @@ function CameraScan({ onText }: { onText: (text: string) => void }) {
             <View style={{ alignItems: 'center', flex: 1, gap: 14, justifyContent: 'center', padding: 24 }}>
               <Feather name="camera" size={40} color={colors.muted} />
               <Text style={[appStyles.heading, { textAlign: 'center' }]}>Scan the merchant’s payment code</Text>
-              <Button title="Turn on the camera" onPress={() => requestPermission()} />
+              <Button title="Turn on the camera" onPress={() => whileAway(() => requestPermission())} />
             </View>
           )}
         </View>
@@ -166,7 +168,10 @@ function Choose({ request, onBack }: { request: PayRequest; onBack: () => void }
       })
       return sendSerialized(transaction)
     },
-    onSuccess: () => haptic('success'),
+    onSuccess: (signature, mint) => {
+      haptic('success')
+      void recordPayment(session!.address, request, list.find((o) => o.mint === mint), signature)
+    },
     onError: () => haptic('error'),
   })
   const list = options.data?.options ?? []
@@ -185,6 +190,7 @@ function Choose({ request, onBack }: { request: PayRequest; onBack: () => void }
             <Text style={{ color: colors.onAccent, fontFamily: fonts.medium, fontSize: 15 }}>View on Solscan ↗</Text>
           </PressableScale>
         </View>
+        <Button title="View receipt" variant="secondary" onPress={() => router.push({ pathname: '/receipt', params: { ref: request.reference } })} />
       </Appear>
     )
   }
@@ -278,4 +284,25 @@ function OptionRow({ option: o, selected, onPress }: { option: PayOption; select
       {o.warning ? <Text style={appStyles.muted}>{o.warning}</Text> : null}
     </PressableScale>
   )
+}
+
+// The customer's own record of what they paid, for the ledger and the receipt.
+function recordPayment(wallet: string, request: PayRequest, used: PayOption | undefined, signature: string) {
+  const now = Date.now()
+  return recordEntry(wallet, {
+    reference: request.reference,
+    side: 'paid',
+    status: 'paid',
+    fiat: null,
+    fiatAmount: null,
+    priceText: request.message,
+    usdc: request.usdc,
+    label: request.label,
+    counterparty: request.merchant,
+    paidWith: used ? { symbol: used.symbol, amount: used.amount } : null,
+    rate: null,
+    signature,
+    createdAt: now,
+    paidAt: now,
+  })
 }
