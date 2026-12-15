@@ -11,7 +11,7 @@ import { chargeStatus } from '@/features/pay/pay-api'
 import { checkOpenCharges, PAYMENT_SOUND, PAYMENTS_CHANNEL } from '@/features/pay/open-charges'
 import { summarize } from '@/features/pnl/pnl-engine'
 import { storedSession, type Session } from '@/features/session/session-provider'
-import { updateWidget } from '@/features/widget/update-widget'
+import { updateAlertsWidget, updateWidget } from '@/features/widget/update-widget'
 import { due, hasHolderRule, loadWatchlist, saveWatchlist, type Reading } from '@/features/watch/watch-store'
 import { snapshotOf } from '@/features/widget/widget-snapshot'
 import { whileAway } from '@/features/lock/away'
@@ -50,7 +50,18 @@ async function get<T>(path: string, session: Session): Promise<T> {
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`
 
 // One pass of the watcher. Also run when the app opens, so nothing waits 15 minutes.
-export async function checkOnce(): Promise<void> {
+// The app opening and the background task can both start a check at once;
+// they share one run, so no alert is sent twice.
+let running: Promise<void> | null = null
+
+export function checkOnce(): Promise<void> {
+  running ??= runCheck().finally(() => {
+    running = null
+  })
+  return running
+}
+
+async function runCheck(): Promise<void> {
   const session = await storedSession()
   if (!session) return
   await checkOpenCharges((reference) => chargeStatus(session, reference)).catch(() => undefined)
@@ -114,6 +125,7 @@ async function checkWatchlist(session: Session): Promise<void> {
   const mints = items.map((i) => i.mint).join(',')
   const holders = items.filter(hasHolderRule).map((i) => i.mint).join(',')
   const { readings } = await get<{ readings: Reading[] }>(`/watch/read?mints=${mints}&holders=${holders}`, session)
+  await updateAlertsWidget(items, readings)
   const byMint = new Map(readings.map((r) => [r.mint, r]))
   let changed = false
   for (const item of items) {
@@ -121,7 +133,7 @@ async function checkWatchlist(session: Session): Promise<void> {
     if (!r) continue
     for (const c of due(item, r)) {
       await Notifications.scheduleNotificationAsync({
-        content: { title: c.title, body: c.body, data: { mint: item.mint, screen: 'alerts' } },
+        content: { title: c.title, body: c.body, data: { mint: item.mint, screen: 'alerts', kind: 'price' } },
         trigger: { channelId: 'price' },
       })
       item.fired = { ...item.fired, [c.rule]: Date.now() }

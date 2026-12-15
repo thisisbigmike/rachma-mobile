@@ -2,7 +2,7 @@
   "expo": {
     "name": "Rachma",
     "slug": "rachma",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "rachma",
@@ -27,7 +27,7 @@
         "android.permission.CAMERA",
         "android.permission.NFC"
       ],
-      "versionCode": 4
+      "versionCode": 5
     },
     "web": {
       "output": "static",
@@ -83,6 +83,18 @@
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 1800000,
               "previewImage": "./assets/images/quick-widget-preview.png"
+            },
+            {
+              "name": "Alerts",
+              "label": "Price alerts",
+              "description": "Your watched tokens' prices, today's move, and how close each is to its alert line.",
+              "minWidth": "250dp",
+              "minHeight": "180dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 3,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/images/alerts-widget-preview.png"
             },
             {
               "name": "Pnl",

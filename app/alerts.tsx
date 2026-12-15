@@ -10,6 +10,7 @@ import { appStyles, colors, fonts, radius } from '@/constants/app-styles'
 import { ensureWatching, setUpNotifications } from '@/features/live/watcher'
 import { api, useSession } from '@/features/session/session-provider'
 import { loadWatchlist, saveWatchlist, type Reading, type Rule, type WatchItem } from '@/features/watch/watch-store'
+import { updateAlertsWidget } from '@/features/widget/update-widget'
 import { formatError } from '@/utils/format-error'
 import { whileAway } from '@/features/lock/away'
 import { formatUsd } from '@/utils/format-usd'
@@ -53,6 +54,10 @@ export default function AlertsScreen() {
     refetchInterval: 60_000,
   })
   const byMint = new Map((readings.data?.readings ?? []).map((r) => [r.mint, r]))
+  // The alerts widget follows what this screen shows.
+  useEffect(() => {
+    void updateAlertsWidget(items, readings.data?.readings ?? [])
+  }, [items, readings.data])
 
   if (!session) return <Redirect href="/" />
 

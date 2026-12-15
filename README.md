@@ -4,7 +4,7 @@
 
 Rachma also shows what your trading really made: profit and loss by token, a home-screen widget, move alerts, and a trade journal with AI notes on your habits, written by a model reached through [Rachma's verified inference marketplace](https://github.com/thisisbigmike/rachma).
 
-**Download the APK:** [Rachma 1.2.0](https://github.com/thisisbigmike/rachma-mobile/releases/tag/v1.2.0). Sign in with any Mobile Wallet Adapter wallet; it's one signature and moves no funds.
+**Download the APK (arm64 Android phones, including Seeker):** [Rachma 1.2.1](https://github.com/thisisbigmike/rachma-mobile/releases/tag/v1.2.1). Sign in with any Mobile Wallet Adapter wallet; it's one signature and moves no funds.
 
 The design follows Rachma's Crimson Depth design system: obsidian and pearl, with sand for gains and crimson for losses, in solid blocks and filled pills.
 
@@ -19,7 +19,7 @@ An Android app for the Solana Seeker, built with Expo and React Native from `npx
 5. **Paid.** The merchant's phone hears the payment the moment Solana confirms it (a websocket subscription to transactions naming the charge's reference), then the API confirms a transaction to its USDC account carrying the charge's memo (or naming its reference, for other Solana Pay wallets). It shows "Paid", plays a "Payment received" chime, and books the sale. Polling every 2 seconds is the fallback. If the merchant left the screen or locked the phone, the background watcher checks open charges and still sends the notification.
 6. **Ledger and receipts.** Every charge you made and every code you paid is kept on the phone: shop, local price, USDC, rate, the token paid with and the transaction. The Ledger shows today's takings and all-time totals, filters by received or paid, and exports a CSV. Each entry opens a receipt that checks the payment on Solana and shares as a PDF. Home shows the latest three.
 
-Three home-screen widgets: **Quick pay** (your balance, hidden when you hide it in the app, and one tap to Scan, Tap, Charge or Receive), **Sales today** (today's takings in local money and USDC, the last sale and a Charge button) and **P&L today**.
+Four home-screen widgets: **Quick pay** (your balance, hidden when you hide it in the app, and one tap to Scan, Tap, Charge or Receive), **Price alerts** (up to three watched tokens with price, today's move and how far each is from its alert line), **Sales today** (today's takings in local money and USDC, the last sale and a Charge button) and **P&L today**.
 
 The app locks itself: opening it, or coming back to it after leaving, asks for the fingerprint, face or phone PIN (Settings → Security). The screen goes blank as the app leaves, so the app switcher never shows a balance. Signing in the wallet, permission prompts and the share sheet don't trigger it.
 
@@ -27,7 +27,7 @@ Rachma's home screen works like a wallet: total balance in dollars (with a hide/
 
 ## Price alerts on any token
 
-Search any Solana token CoinGecko covers (on-chain pool search, ranked by liquidity so lookalikes sink) and set lines: price above, price below, liquidity below, or one wallet holding more than a share of supply (from CoinGecko's on-chain top holders, leaving out pools and exchanges). The background watcher checks about every 15 minutes, even with the app closed, and notifies once per crossed line every six hours.
+Search any Solana token CoinGecko covers (on-chain pool search, ranked by liquidity so lookalikes sink) and set lines: price above, price below, liquidity below, or one wallet holding more than a share of supply (from CoinGecko's on-chain top holders, leaving out pools and exchanges). The background watcher checks about every 15 minutes, even with the app closed, and notifies once per crossed line every six hours. The Price alerts widget shows the same tokens on the home screen.
 
 ## Also in the app
 
