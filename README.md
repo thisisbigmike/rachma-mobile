@@ -4,7 +4,7 @@
 
 Rachma also shows what your trading really made: profit and loss by token, a home-screen widget, move alerts, and a trade journal with AI notes on your habits, written by a model reached through [Rachma's verified inference marketplace](https://github.com/thisisbigmike/rachma).
 
-**Download the APK (arm64 Android phones, including Seeker):** [Rachma 1.2.1](https://github.com/thisisbigmike/rachma-mobile/releases/tag/v1.2.1). Sign in with any Mobile Wallet Adapter wallet; it's one signature and moves no funds.
+**Download the APK (arm64 Android phones, including Seeker):** [Rachma 1.2.2](https://github.com/thisisbigmike/rachma-mobile/releases/tag/v1.2.2). Sign in with any Mobile Wallet Adapter wallet; it's one signature and moves no funds.
 
 The design follows Rachma's Crimson Depth design system: obsidian and pearl, with sand for gains and crimson for losses, in solid blocks and filled pills.
 

@@ -198,5 +198,5 @@ export function TokenAvatar({
 }
 
 export function DataByCoinGecko() {
-  return <Text style={[appStyles.muted, { color: colors.faint, textAlign: 'center' }]}>Data by CoinGecko API</Text>
+  return <Text style={[appStyles.muted, { color: colors.faint, textAlign: 'center' }]}>Data by CoinGecko</Text>
 }

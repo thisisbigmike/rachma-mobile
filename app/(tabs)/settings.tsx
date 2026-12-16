@@ -111,7 +111,7 @@ export default function SettingsScreen() {
 
         <Section title="About">
           <Row icon="info" label="Version" value={Constants.expoConfig?.version ?? '1.0.0'} />
-          <Row icon="bar-chart" label="Token prices" value="CoinGecko API" />
+          <Row icon="bar-chart" label="Token prices" value="CoinGecko" />
           <Row icon="cpu" label="AI notes" value="Rachma" />
         </Section>
 
@@ -126,7 +126,7 @@ export default function SettingsScreen() {
         >
           <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 15 }}>Sign out</Text>
         </PressableScale>
-        <Text style={[appStyles.muted, { color: colors.faint, textAlign: 'center' }]}>Data by CoinGecko API</Text>
+        <Text style={[appStyles.muted, { color: colors.faint, textAlign: 'center' }]}>Data by CoinGecko</Text>
       </ScrollView>
     </SafeAreaView>
   )

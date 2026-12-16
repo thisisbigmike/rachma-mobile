@@ -76,7 +76,7 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;pad
 ${s.incomplete ? `<p>${s.incomplete} sale${s.incomplete === 1 ? '' : 's'} left out of the totals: no price, or the tokens arrived before this wallet's history starts.</p>` : ''}
 <h2>By token</h2><table><tr><th>Token</th><th>Sales</th><th>Proceeds</th><th>Cost</th><th>Profit or loss</th></tr>${tokens}</table>
 <h2>Every sale</h2><table><tr><th>Date</th><th>Sold</th><th>Proceeds</th><th>Cost</th><th>Profit or loss</th></tr>${sales}</table>
-<p class="m">Cost is first in, first out per token. Network fees are not included. Prices come from CoinGecko; a swap's value is taken from its SOL or stablecoin side when it has one. Data by CoinGecko API.</p>
+<p class="m">Cost is first in, first out per token. Network fees are not included. Prices come from CoinGecko; a swap's value is taken from its SOL or stablecoin side when it has one. Data by CoinGecko.</p>
 ${recordedHash ? `<p class="m">This report's CSV has SHA-256 ${recordedHash}, recorded on Solana.</p>` : ''}
 </body></html>`
 }

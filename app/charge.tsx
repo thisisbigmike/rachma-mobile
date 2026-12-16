@@ -177,7 +177,7 @@ function ChargeCode({ charge, onNew }: { charge: Charge; onNew: () => void }) {
   }, [])
   useEffect(() => {
     if (!paid) return
-    haptic('success')
+    haptic('paid')
     void settleCharge(charge.merchant, charge.reference, status.data?.signature ?? null)
   }, [paid, charge.merchant, charge.reference, status.data?.signature])
   // While the code is up, this phone also acts as an NFC tag: another phone or

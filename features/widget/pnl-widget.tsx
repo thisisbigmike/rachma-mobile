@@ -70,7 +70,7 @@ export function PnlWidget({ snapshot }: { snapshot: WidgetSnapshot | null }) {
             ? snapshot.movers
                 .map((m) => `${m.symbol} ${m.change24h > 0 ? '+' : '−'}${Math.abs(m.change24h).toFixed(1)}%`)
                 .join('   ')
-            : 'Data by CoinGecko API'
+            : 'Data by CoinGecko'
         }
         style={{ color: MUTED, fontSize: 12 }}
         maxLines={1}

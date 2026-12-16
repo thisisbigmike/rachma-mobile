@@ -49,22 +49,14 @@ export function Appear({
 
 export type Feedback = 'light' | 'medium' | 'selection' | 'none'
 
-export function haptic(kind: Feedback | 'success' | 'error') {
-  if (kind === 'none') return
-  const run =
-    kind === 'selection'
-      ? Haptics.selectionAsync()
-      : kind === 'success'
-        ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-        : kind === 'error'
-          ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-          : Haptics.impactAsync(
-              kind === 'medium' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light,
-            )
-  run.catch(() => undefined)
+// Presses and in-app results stay still: the phone only buzzes when money
+// arrives ('paid'). The other kinds are kept so call sites read as intended.
+export function haptic(kind: Feedback | 'success' | 'error' | 'paid') {
+  if (kind !== 'paid') return
+  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
 }
 
-// A Pressable that springs down a little under the finger and ticks the haptics.
+// A Pressable that springs down a little under the finger.
 export function PressableScale({
   children,
   style,

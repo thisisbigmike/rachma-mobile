@@ -105,7 +105,7 @@ export default function WelcomeScreen() {
         <SeekerConnectButton variant="sign-in" theme="dark" enabled={!busy} onPress={() => void start()} style={{ height: 56 }} />
         {error ? <Text style={[appStyles.muted, appStyles.textDanger, { textAlign: 'center' }]}>{error}</Text> : null}
         <Text style={[appStyles.muted, { color: colors.faint, fontSize: 12, textAlign: 'center' }]}>
-          {busy ? 'Waiting for your wallet…' : 'One signature proves the wallet is yours. No funds move.'} · Data by CoinGecko API
+          {busy ? 'Waiting for your wallet…' : 'One signature proves the wallet is yours. No funds move.'} · Data by CoinGecko
         </Text>
       </View>
     </SafeAreaView>

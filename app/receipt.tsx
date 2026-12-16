@@ -133,7 +133,7 @@ async function shareReceipt(e: LedgerEntry, wallet: string, signature: string | 
     <h1>${esc(priceOf(e))}</h1>
     <div class="usdc">${esc(e.usdc)} USDC on Solana</div>
     <table>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
-    <div class="foot">${signature ? `Check it on Solana: solscan.io/tx/${esc(signature)}. ` : ''}Prices by CoinGecko API.</div>
+    <div class="foot">${signature ? `Check it on Solana: solscan.io/tx/${esc(signature)}. ` : ''}Data by CoinGecko.</div>
   </body></html>`
   const { uri } = await Print.printToFileAsync({ html })
   await whileAway(() => Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'Share receipt' }))
